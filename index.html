@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Vigil of Ash</title>
+    <meta
+      name="description"
+      content="Ride out the long night in an original 3D dark fantasy RPG. Explore the Hollow See, break the two seals and claim the drowned throne."
+    />
+    <meta name="theme-color" content="#090b10" />
+    <link rel="icon" type="image/svg+xml" href="./title/crest.svg" />
+    <link rel="stylesheet" href="./src/game.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Vigil of Ash, playable third-person fantasy RPG"></canvas>
+    <div id="hud">
+      <section class="vitals">
+        <div class="bars">
+          <div><i id="hp"></i></div>
+          <div><i id="fp"></i></div>
+          <div><i id="sp"></i></div>
+        </div>
+        <img src="./sigil.svg" alt="" />
+      </section>
+      <div id="compass" title="Map · N" aria-label="Open map" role="button" tabindex="0">
+        <div id="scale"></div>
+        <span id="bearing" hidden></span>
+        <b></b>
+      </div>
+      <button id="menu" aria-label="Open menu" title="Menu · Esc"><span></span></button>
+      <div class="flask">
+        <button aria-label="Use flask" id="flask">
+          <img src="./flask.svg" alt="" /><strong id="flasks">4</strong>
+        </button>
+        <div><kbd>R</kbd> Ember Flask</div>
+      </div>
+      <div class="currency"><img src="./ash.svg" alt="Ash" /><span id="ash">0</span></div>
+      <div id="boss" hidden>
+        <div id="bossName"></div>
+        <div class="bossbar"><i id="bhp"></i></div>
+      </div>
+      <div id="prompt" hidden></div>
+      <div id="objective"></div>
+      <div id="notice"><strong></strong><small></small></div>
+      <div id="labels"></div>
+      <div id="reticle" hidden></div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <div class="touchBtns">
+          <button data-key="lock">Lock</button><button data-key="use">Use</button
+          ><button data-key="guard">Guard</button><button data-key="art">Art</button
+          ><button data-key="heavy">Heavy</button><button data-key="roll">Roll</button
+          ><button data-key="jump">Jump</button><button data-key="crouch" id="crouch">Sneak</button
+          ><button data-key="attack">Strike</button>
+        </div>
+      </div>
+    </div>
+    <div id="photo" hidden>
+      WASD to fly　·　Drag to look　·　E / Q to rise and descend　·　Shift to accelerate　·　V to return
+    </div>
+    <div id="map" hidden>
+      <canvas id="chart" width="1440" height="1200" aria-label="Map of the Hollow See"></canvas>
+      <div id="mapHint"></div>
+      <div id="mapTools">
+        <select id="travel" aria-label="Travel to a discovered flame"></select>
+        <button id="clearPin" hidden>Clear mark</button>
+        <button id="leaveMap">Return　·　N</button>
+      </div>
+    </div>
+    <div id="panel" hidden>
+      <div class="scroll">
+        <header>
+          <img src="./sigil.svg" alt="" />
+          <div>
+            <h1>Vigil of Ash</h1>
+            <p id="chapter">Court of the Veil</p>
+          </div>
+        </header>
+        <div id="content"></div>
+        <div id="choices"></div>
+      </div>
+    </div>
+    <section id="loading" aria-label="Entering the Hollow See">
+      <video
+        id="reel"
+        poster="./title/approach.jpg"
+        src="./title/vigil.mp4"
+        muted
+        playsinline
+        preload="metadata"
+        aria-hidden="true"
+      ></video>
+      <div class="veil"></div>
+      <div id="cinders" aria-hidden="true"></div>
+      <div class="title-art">
+        <div class="halo"><img src="./title/crest.svg" alt="" /></div>
+        <h1>Vigil <em>of</em> Ash</h1>
+        <div class="subtitle">The Hollow See</div>
+      </div>
+      <div class="field-note">
+        <div class="caption">
+          <span id="shots" aria-hidden="true"></span><span id="location">Cinder Moor</span>
+        </div>
+        <p id="tip"></p>
+      </div>
+      <footer>
+        <div id="gauge" role="progressbar" aria-label="World loading" aria-valuenow="0"><b></b></div>
+        <div class="status" role="status">
+          <span id="stage">Calling the watch</span><span id="amount">0%</span>
+        </div>
+        <button id="watch">Watch intro</button>
+      </footer>
+    </section>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

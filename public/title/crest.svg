@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <title>Vigil of Ash</title>
+  <defs>
+    <radialGradient id="sky"><stop stop-color="#512b21"/><stop offset=".64" stop-color="#121419"/><stop offset="1" stop-color="#090a0e"/></radialGradient>
+    <linearGradient id="gold" x2=".36" y2="1"><stop stop-color="#fff6ca"/><stop offset=".32" stop-color="#cd8b48"/><stop offset=".6" stop-color="#ffeab3"/><stop offset="1" stop-color="#a76933"/></linearGradient>
+    <path id="wing" d="M91 142C69 130 46 111 51 67Q54 96 71 108Q60 91 68 69Q67 100 92 116L93 125L75 111Q78 126 91 142ZM53 54Q72 24 89 28Q70 34 53 54ZM82 153Q26 134 31 76Q35 117 64 132Q56 135 82 153Z"/>
+    <path id="flare" d="M100 11L104 31L100 40L96 31Z"/>
+  </defs>
+  <circle cx="100" cy="100" r="97" fill="url(#sky)"/>
+  <g stroke="url(#gold)">
+    <circle cx="100" cy="100" r="96" stroke-width="2"/>
+    <circle cx="100" cy="100" r="90" stroke-dasharray="1 5.283"/>
+    <circle cx="100" cy="100" r="81"/>
+    <path opacity=".55" d="M100 17L160 131L40 131Z M100 174L158 63H42Z"/>
+    <path d="M93 148Q20 111 56 50M107 148Q180 111 144 50M100 35V161" stroke-width="1.6"/>
+  </g>
+  <g fill="url(#gold)">
+    <use href="#wing"/><use href="#wing" transform="translate(200) scale(-1 1)"/>
+    <use href="#flare"/><use href="#flare" transform="rotate(90 100 100)"/><use href="#flare" transform="rotate(180 100 100)"/><use href="#flare" transform="rotate(270 100 100)"/>
+    <path d="M100 29L109 88L100 97L91 88ZM100 107L111 95L134 84L119 102L105 106L103 134L108 143L100 157L92 143L97 134L95 106L81 102L66 84L89 95Z"/>
+    <path d="M100 88L100 46L106 87L100 93Z" fill="#914e2a"/>
+    <path d="M100 95L105 100L100 105L95 100Z" fill="#fffbd2"/>
+  </g>
+</svg>

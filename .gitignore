@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+
+.cloudflare/
+.env*
+*.log
+Vigil of Ash.html
+media/

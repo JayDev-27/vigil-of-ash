@@ -1,0 +1,357 @@
+@font-face {
+  font-family: Cinzel;
+  src: url('/title/cinzel.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Lora;
+  src: url('/title/lora.woff2') format('woff2');
+  font-style: italic;
+  font-display: swap;
+}
+#loading {
+  --inset: max(5vw, env(safe-area-inset-left));
+  font:
+    600 clamp(11px, 0.88vw, 18px) Cinzel,
+    Georgia,
+    serif;
+  color: #f2d398;
+  overflow: hidden;
+  z-index: 9;
+  background: #06070b;
+  text-shadow: 0 2px 9px #000;
+  transition: opacity 0.54s ease-in;
+}
+#loading.fade {
+  opacity: 0;
+  pointer-events: none;
+}
+#reel,
+.veil,
+#cinders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#reel {
+  object-fit: cover;
+  object-position: 63% center;
+}
+.veil {
+  background:
+    linear-gradient(90deg, #050709ec 0%, #06080caf 25%, #0d10121a 60%, transparent),
+    linear-gradient(0deg, #030507 0%, #05070aa3 13%, transparent 38%),
+    radial-gradient(ellipse at 62% 49%, transparent 42%, #0303048a);
+}
+#cinders i {
+  position: absolute;
+  bottom: -5%;
+  background: #ffdf8a;
+  box-shadow: 0 0 7px 2px #e2671b9e;
+  width: 2px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: embers linear infinite;
+}
+#cinders i:nth-child(3n) {
+  height: 5px;
+}
+@keyframes embers {
+  10%,
+  42% {
+    opacity: 0.85;
+  }
+  60% {
+    opacity: 0.3;
+  }
+  83% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate(14vw, -102vh) rotate(220deg);
+    opacity: 0;
+  }
+}
+.title-art {
+  position: absolute;
+  top: 42%;
+  left: var(--inset);
+  transform: translateY(-50%);
+  text-align: center;
+  animation: reveal 1.4s both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    letter-spacing: 0.5em;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.halo {
+  width: min(8.4vw, 17dvh);
+  aspect-ratio: 1;
+  position: relative;
+  margin: 0 auto min(2.6vw, 5dvh);
+  border-radius: 50%;
+  box-shadow: 0 0 50px #ebb25b30;
+}
+.halo img {
+  width: 100%;
+}
+.halo::before,
+.halo::after {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  animation: orbit 28s linear infinite;
+  border: 1px dashed #ceaa656b;
+}
+.halo::after {
+  inset: -18%;
+  border: 1px solid #dab36b2a;
+  border-top-color: #f7db94;
+  border-bottom-color: #9c6f36;
+  animation: orbit 8s linear infinite reverse;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.title-art h1 {
+  font:
+    600 5.1vw/1.2 Cinzel,
+    Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #f3dda8;
+  background: linear-gradient(#fffbee 10%, #f7e5b5 45%, #d29d54 80%, #ad9a6f);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 10px #000);
+}
+.title-art em {
+  font-style: normal;
+  font-size: 0.57em;
+  vertical-align: 0.24em;
+  margin: 0 -0.14em;
+}
+.subtitle,
+.status,
+.caption,
+#watch {
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+.subtitle {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.7em;
+  margin-top: 1em;
+  letter-spacing: 0.54em;
+}
+.subtitle::before,
+.subtitle::after {
+  content: '';
+  width: 21%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e4bd72);
+}
+.subtitle::after {
+  transform: scaleX(-1);
+}
+.field-note {
+  position: absolute;
+  left: var(--inset);
+  bottom: 15%;
+  width: min(39vw, 650px);
+}
+.caption,
+#shots {
+  display: flex;
+  align-items: center;
+  gap: 1.35em;
+}
+#shots {
+  gap: 0.72em;
+}
+#shots i {
+  display: block;
+  width: 0.5em;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: 1px solid #e3c486b0;
+}
+#shots .current {
+  background: #ffe3a5;
+  box-shadow: 0 0 10px #ffb444;
+}
+#tip {
+  margin-top: 0.65em;
+  color: #f4ebd8;
+  font:
+    italic clamp(15px, 1.19vw, 25px)/1.55 Lora,
+    Georgia,
+    serif;
+  min-height: 3.1em;
+  max-width: 32em;
+  text-wrap: pretty;
+}
+#loading footer {
+  position: absolute;
+  bottom: 4.5%;
+  left: var(--inset);
+  right: var(--inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#gauge {
+  height: 1px;
+  background: #dec18d55;
+  position: absolute;
+  top: -1.8em;
+  left: 0;
+  right: 0;
+}
+#gauge b {
+  position: absolute;
+  display: block;
+  inset: 0 auto 0 0;
+  width: var(--done, 0%);
+  transition: width 0.28s ease;
+  background: linear-gradient(90deg, #9c723c, #ffe9c1);
+  box-shadow: 0 0 4px #ffc46a78;
+}
+#gauge b::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #fff4c6;
+  box-shadow: 0 0 8px 2px #ffae46;
+}
+.status {
+  display: flex;
+  gap: 1.8em;
+  align-items: center;
+  font-size: 0.92em;
+}
+#amount {
+  color: #fff2ca;
+  letter-spacing: 0.04em;
+}
+#watch {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-height: 32px;
+  color: #ffedc2;
+  font-size: 0.98em;
+  transition: color 0.25s;
+}
+#watch::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  border-right: none;
+}
+#watch:hover {
+  color: white;
+  text-shadow: 0 0 12px #f4bb6c;
+}
+@media (max-aspect-ratio: 1/1) {
+  .veil {
+    background: linear-gradient(#06080de0 0%, #05080c9e 28%, #090b1110 53%, #08080ca6 70%, #050608 93%);
+  }
+  .title-art {
+    top: 22%;
+    left: 0;
+    right: 0;
+  }
+  .title-art h1 {
+    font-size: 10.3vw;
+  }
+  .halo {
+    width: min(18vw, 11dvh);
+    margin-bottom: 4dvh;
+  }
+  .field-note {
+    width: 88%;
+    bottom: 16%;
+  }
+  .status {
+    gap: 0.8em;
+    letter-spacing: 0.1em;
+  }
+  .subtitle {
+    letter-spacing: 0.28em;
+  }
+  #watch {
+    letter-spacing: 0.1em;
+  }
+  #reel {
+    object-position: 67% center;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .title-art {
+    top: 35%;
+  }
+  .halo {
+    width: 14dvh;
+    margin-bottom: 3dvh;
+  }
+  .title-art h1 {
+    font-size: min(5vw, 11dvh);
+  }
+  .subtitle {
+    font-size: 9px;
+    letter-spacing: 0.29em;
+    gap: 0.9em;
+    margin-top: 4px;
+  }
+  #loading footer {
+    bottom: 2%;
+  }
+  #gauge {
+    top: -8px;
+  }
+  .field-note {
+    bottom: 16%;
+    width: 52vw;
+  }
+  #tip {
+    font-size: 13px;
+    line-height: 1.33;
+    min-height: 2.66em;
+    margin-top: 0.35em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading,
+  #loading *,
+  #loading *::before,
+  #loading *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

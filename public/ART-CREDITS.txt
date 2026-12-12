@@ -1,0 +1,21 @@
+Vigil of Ash
+
+The knight's face uses a cropped and reshaped version of the Infinite-Realities head scan by Lee Perry-Smith. The geometry and color map were sourced from the Three.js examples. The game changes the proportions, eye rendering and surface shading.
+https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith
+https://github.com/keijiro/InfiniteScan
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+
+Poly Haven textures and environment under CC0
+https://polyhaven.com/license
+Castle Brick 01 and Mossy Rock by Rob Tuytel
+Monastery Stone Floor by Amal Kumar
+Belfast Sunset Pure Sky by Dimitrios Savva, Greg Zaal and Jarod Guest
+Withered Grass by Charlotte Baglioni
+Stony Dirt Path by eye-candy.xyz
+Rock Face 03 by Dario Barresi and Rico Cilliers
+
+Cinzel SemiBold and Lora Italic from Google Fonts
+SIL Open Font License 1.1. See title/Cinzel-LICENSE.txt and title/Lora-LICENSE.txt.
+https://github.com/google/fonts/tree/main/ofl/cinzel
+https://github.com/google/fonts/tree/main/ofl/lora

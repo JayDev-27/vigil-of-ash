@@ -1,0 +1,17 @@
+{
+  "name": "vigil-of-ash",
+  "version": "2.0.0",
+  "description": "An original browser action RPG set in a moonlit valley and a flooded cathedral.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build --base=./ && node scripts/portable.mjs",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}
