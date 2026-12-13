@@ -9,6 +9,7 @@ export function knight(parent, M, kind = 0) {
     body = group(hips),
     head = group(body, 0, 0.717, 0)
   const guardian = guardians[kind - 6]
+  const crest = guardian ? ([0, 1, 2, 3, 4][kind - 6] ?? (kind + 2) % 6) : -1
   const boss = kind > 2,
     regent = kind === 4
   const steel = guardian?.steel ?? [0x9b9eab, 0x55545e, 0x73777b, 0x797477, 0xa88a62, 0x86adc9][kind],
@@ -472,27 +473,29 @@ export function knight(parent, M, kind = 0) {
     studs(0.087, 0.154, 0.179, 18, 0.0065)
     for (let d of [-1, 1]) {
       const s = boss ? 1 : 0.63
-      b.tube(
-        S,
-        gold,
-        [
-          [d * 0.13, 0.04, 0.03],
-          [d * 0.24 * s, 0.14, 0.06],
+      if (!guardian || crest === 0) {
+        b.tube(
+          S,
+          gold,
+          [
+            [d * 0.13, 0.04, 0.03],
+            [d * 0.24 * s, 0.14, 0.06],
+            [d * 0.31 * s, 0.27 * s, 0.134],
+          ],
+          0.033,
+        )
+        b.line(
+          S,
+          gold,
           [d * 0.31 * s, 0.27 * s, 0.134],
-        ],
-        0.033,
-      )
-      b.line(
-        S,
-        gold,
-        [d * 0.31 * s, 0.27 * s, 0.134],
-        [d * (regent ? 0.48 : 0.276) * s, 0.48 * s, 0.15],
-        0.043,
-        0.001,
-      )
+          [d * (regent ? 0.48 : 0.276) * s, 0.48 * s, 0.15],
+          0.043,
+          0.001,
+        )
+      }
       b.ball(
         M.glass,
-        kind === 5 ? 0x71e6ff : regent ? 0xff3651 : 0xff9922,
+        guardian?.sigil ?? (kind === 5 ? 0x71e6ff : regent ? 0xff3651 : 0xff9922),
         d * 0.061,
         0.038,
         -0.214,
@@ -501,7 +504,7 @@ export function knight(parent, M, kind = 0) {
         0.008,
       )
     }
-    if (boss)
+    if (boss && (!guardian || crest === 0 || crest === 3))
       for (let i = 0; i < 11; i++) {
         let a = (i * tau) / 11
         b.line(
@@ -534,26 +537,95 @@ export function knight(parent, M, kind = 0) {
   }
   if (guardian) {
     const flame = guardian.sigil
-    const count = [5, 9, 13, 6, 11][kind - 6]
-    for (let i = 0; i < count; i++) {
-      const a = (i / (count - 1) - 0.5) * pi * 1.19
-      const h = (kind === 6 ? 0.38 : kind === 9 ? 0.46 : 0.63) + 0.166 * cos(i * pi)
-      b.line(
-        S,
-        gold,
-        [sin(a) * 0.17, 0.092 + 0.17 * cos(a), 0.106],
-        [h * sin(a), 0.13 + h * cos(a), 0.197],
-        kind === 6 ? 0.076 : 0.041,
-        0.003,
-        6,
-      )
-      b.ball(M.glass, flame, 0.3 * sin(a), 0.132 + 0.3 * cos(a), 0.193, 0.024)
-    }
-    if (kind === 8 || kind === 10 || kind === 7) {
+    const count = [5, 9, 13, 6, 11][kind - 6] ?? guardian.rays
+    if (crest === 1) {
+      // An organ-pipe mitre for the choir.
+      for (let j = -4; j <= 4; j++) {
+        const h = 0.79 - 0.101 * abs(j)
+        b.cyl(S, j % 2 ? steel : gold, j * 0.081, 0.136 + h / 2, 0.186, 0.032, 0.045, h, 8)
+        b.ball(M.glass, flame, j * 0.081, 0.139 + h, 0.184, 0.038, 0.08, 0.038)
+      }
+    } else if (crest === 4) {
+      // Three nested crescents mounted behind a full veil.
+      for (let j = 0; j < 3; j++) {
+        const rad = 0.38 + j * 0.124
+        const path = Array.from({ length: 21 }, (_, i) => [
+          rad * sin(i * 0.22 - 2.2),
+          0.394 - rad * cos(i * 0.22 - 2.2),
+          0.28,
+        ])
+        b.tube(S, gold, path, 0.028, 24, 6)
+        for (let k of [0, 20]) b.ball(M.glass, flame, ...path[k], 0.054)
+      }
+      for (let i = -4; i <= 4; i++)
+        b.line(
+          S,
+          i % 2 ? gold : steel,
+          [i * 0.036, 0.034, -0.185],
+          [i * 0.048, -0.24 + 0.028 * abs(i), -0.174],
+          0.016,
+          0.007,
+        )
+    } else if (crest === 3) {
+      // Crooked branches with luminous buds.
+      for (let d of [-1, 1]) {
+        b.tube(
+          S,
+          steel,
+          [
+            [d * 0.09, 0.06, 0.11],
+            [d * 0.51, 0.23, 0.15],
+            [d * 0.48, 0.39, 0.11],
+            [d * 0.72, 0.74, 0.1],
+          ],
+          0.043,
+          16,
+        )
+        for (let j = 0; j < 4; j++) {
+          const x = d * (0.36 + j * 0.075),
+            y = 0.19 + j * 0.111,
+            dx = j % 2 ? -0.14 : 0.19
+          b.line(S, gold, [x, y, 0.12], [x + dx * d, y + 0.34, 0.136], 0.052, 0.002)
+          b.ball(M.glass, flame, x + dx * d, y + 0.34, 0.136, 0.021)
+        }
+      }
+    } else if (crest === 5) {
+      // Two fans of hammered plates.
+      for (let d of [-1, 1])
+        for (let i = 0; i < 7; i++) {
+          const a = 0.26 + i * 0.21,
+            h = 0.74 - 0.053 * i
+          b.line(
+            S,
+            i % 2 ? steel : gold,
+            [0.143 * d, 0.071, 0.064],
+            [d * (0.16 + h * sin(a)), 0.11 + h * cos(a), 0.17],
+            0.09,
+            0.002,
+            4,
+          )
+          b.ball(M.glass, flame, d * (0.16 + h * sin(a)), 0.11 + h * cos(a), 0.17, 0.021)
+        }
+    } else
+      for (let i = 0; i < count; i++) {
+        const a = (i / (count - 1) - 0.5) * pi * 1.19
+        const h = (kind === 6 ? 0.38 : kind === 9 ? 0.46 : 0.63) + 0.166 * cos(i * pi)
+        b.line(
+          S,
+          gold,
+          [sin(a) * 0.17, 0.092 + 0.17 * cos(a), 0.106],
+          [h * sin(a), 0.13 + h * cos(a), 0.197],
+          kind === 6 ? 0.076 : 0.041,
+          0.003,
+          6,
+        )
+        b.ball(M.glass, flame, 0.3 * sin(a), 0.132 + 0.3 * cos(a), 0.193, 0.024)
+      }
+    if (guardian.halo || kind === 8 || kind === 10 || kind === 7) {
       b.ring(S, gold, 0, 0.125, 0.205, 0.421, 0.017)
       b.ring(M.glass, flame, 0, 0.125, 0.2, 0.388, 0.007)
     }
-    if (kind === 6 || kind === 9)
+    if (guardian.horns || kind === 6 || kind === 9)
       for (const d of [-1, 1])
         b.tube(
           S,
@@ -569,6 +641,14 @@ export function knight(parent, M, kind = 0) {
           8,
         )
   }
+  if (guardian?.veil)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < guardian.veil; i++) {
+        const x = side * (0.16 + i * 0.043)
+        b.line(S, gold, [x, 0.143, 0.09], [x * 1.34, -0.21 - i * 0.041, 0.17], 0.014, 0.008)
+        b.ball(M.glass, guardian.sigil, x * 1.34, -0.216 - i * 0.041, 0.17, 0.017, 0.056, 0.018)
+      }
+    }
   b.finish(head)
   const joints = []
   for (let d of [-1, 1]) {
@@ -735,44 +815,63 @@ export function knight(parent, M, kind = 0) {
         b.ball(M.glass, 0xff6633, 0.523 * cos(a), 0.813 + 0.523 * sin(a), 0.244, 0.012)
       }
     } else {
-      for (let d of [-1, 1]) {
-        b.tube(
-          S,
-          0xad8342,
-          [
-            [0, 0.57, 0.132],
-            [d * 0.241, 0.794, 0.132],
-            [d * 0.52, 0.91, 0.131],
-            [d * 0.72, 1.11, 0.14],
-          ],
-          0.041,
-        )
-        for (let k = 0; k < 3; k++) {
-          let x = d * (0.441 + 0.122 * k),
-            y = 0.592 - k * 0.108
-          b.line(S, gold, [x, 0.845 + 0.071 * k, 0.14], [x, y, 0.14], 0.009)
-          b.add(
-            S,
-            gold,
-            lathe(
-              [
-                [-0.18, 0.091],
-                [-0.151, 0.069],
-                [-0.039, 0.048],
-                [0, 0.01],
-              ],
-              10,
-            ),
-            x,
-            y,
-            0.14,
-          )
-          b.ball(S, iron, x, y - 0.19, 0.14, 0.026)
+      if (guardian && crest !== 1 && crest !== 0) {
+        for (let d of [-1, 1]) {
+          for (let j = 0; j < 3 + crest; j++) {
+            const a = j / (2 + crest),
+              x = d * (0.38 + a * 0.2),
+              y = 0.54 - a * 0.16
+            b.line(
+              S,
+              j % 2 ? gold : steel,
+              [x, y, 0.155],
+              [x + d * (0.32 + 0.09 * sin(j + kind)), y + 0.55 - a * 0.61, 0.23],
+              0.11,
+              0.004,
+              5,
+            )
+            b.ball(M.glass, guardian.sigil, x, y, 0.054, 0.024)
+          }
         }
-      }
+      } else
+        for (let d of [-1, 1]) {
+          b.tube(
+            S,
+            0xad8342,
+            [
+              [0, 0.57, 0.132],
+              [d * 0.241, 0.794, 0.132],
+              [d * 0.52, 0.91, 0.131],
+              [d * 0.72, 1.11, 0.14],
+            ],
+            0.041,
+          )
+          for (let k = 0; k < 3; k++) {
+            let x = d * (0.441 + 0.122 * k),
+              y = 0.592 - k * 0.108
+            b.line(S, gold, [x, 0.845 + 0.071 * k, 0.14], [x, y, 0.14], 0.009)
+            b.add(
+              S,
+              gold,
+              lathe(
+                [
+                  [-0.18, 0.091],
+                  [-0.151, 0.069],
+                  [-0.039, 0.048],
+                  [0, 0.01],
+                ],
+                10,
+              ),
+              x,
+              y,
+              0.14,
+            )
+            b.ball(S, iron, x, y - 0.19, 0.14, 0.026)
+          }
+        }
       b.add(
         S,
-        0x6c5942,
+        guardian?.steel ?? 0x6c5942,
         lathe(
           [
             [0.49, 0.42, 0.312],
@@ -883,15 +982,16 @@ export function knight(parent, M, kind = 0) {
       b.line(M.glass, 0xf32612, [d * 0.072, 0.291, 0.005], [0, length - 0.02, 0.003], 0.014, 0.004)
   b.finish(blade)
   const tip = group(blade, 0, length, 0)
-  if (!cloths.has(kind))
+  const pattern = guardian?.cloth ?? kind
+  if (!cloths.has(pattern))
     cloths.set(
-      kind,
+      pattern,
       M.paint(
         cloth(guardian?.cloth ?? ['#951529', '#29303b', '#213c44', '#381927', '#560d28', '#174366'][kind]),
       ),
     )
   const capeGeo = grid(36, 32, (u, v) => [u, v, 0]),
-    cape = new T.Mesh(capeGeo, cloths.get(kind))
+    cape = new T.Mesh(capeGeo, cloths.get(pattern))
   capeGeo.setAttribute(
     'color',
     new T.Float32BufferAttribute(Array(capeGeo.attributes.position.count * 3).fill(1), 3),

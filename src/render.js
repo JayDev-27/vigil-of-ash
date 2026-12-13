@@ -1,7 +1,8 @@
+import { seaFragment, tideVertex } from './tide.js'
 import { wildRoads } from './paths.js'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { V, min, pi } from './mesh.js'
+import { V, min, pi, clamp } from './mesh.js'
 
 const common = `
 uniform float time;
@@ -101,6 +102,11 @@ varying vec3 wp,wn,vc,local;
 varying vec2 tex;
 void main(){
  vec4 world=modelMatrix*vec4(position,1.);
+ #ifdef SAIL
+ float bow=sin(3.14159*uv.y)*sin(3.14159*uv.x);
+ world.x+=bow*.096*sin(time*2.85+world.z+world.y);
+ world.z+=bow*(.21*sin(time*1.53+world.x*.63)+.066*cos(time*4.5+world.y*2.7));
+ #endif
  #ifdef WIND
  float amount=uv.y;
  world.x+=amount*(.08*sin(1.85*time+world.x*.81+world.z*.53)+.042*cos(time*3.41+world.z*1.75));
@@ -439,7 +445,8 @@ vec3 depths=mix(vec3(.005,.012,.019),vec3(.005,.076,.071),smoothstep(43.,58.,-p.
 }`
 const screenVS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
 const post = `
-uniform sampler2D frame,depth,bloom;
+uniform sampler2D frame,depth,bloom,lastRoom;
+uniform float dissolve;
 uniform vec2 px;
 uniform vec3 sunPos;
 uniform float hit,fade,night,focus;
@@ -490,6 +497,11 @@ void main(){
  c+=vec3(.004,.008,.017);
  c+=vec3(.88,.026,.008)*vig*hit*2.;
  c+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.017;
+ if(dissolve>0.) {
+   vec2 uv=.5+(v-.5)*(1.-.062*(1.-dissolve));
+   vec3 prior=texture2D(lastRoom,uv).rgb;
+   c=mix(c,prior,smoothstep(.0,1.,dissolve));
+ }
  gl_FragColor=vec4(c*fade,1.);
 }`
 const blur = `
@@ -657,6 +669,7 @@ export async function renderKit(el, progress) {
     branch: material({ BRUSH: 1, STONE: 1 }, 3, 1.12, 0.69, 0, 45, 2),
     leaf: material({ BRUSH: 1 }, 0, 1, 1, 0, 6),
     glass: material({ LITGLASS: 1 }, 0, 4.8),
+    sail: (tex) => material({ PAINT: 1, SAIL: 1 }, 0, 0, 1, 0, 15, 0, tex),
     paint: (tex, light = 0) =>
       material(light ? { LITGLASS: 1, PAINT: 1 } : { PAINT: 1 }, 0, light, 1, 0, 22, 0, tex),
   }
@@ -696,8 +709,22 @@ export async function renderKit(el, progress) {
     sea = water.clone()
   spring.geometry = new T.PlaneGeometry(37, 51)
   spring.position.set(-89.5, 0, -15.5)
-  sea.geometry = new T.PlaneGeometry(320, 221)
-  sea.position.set(0, 0, 251.5)
+  // Concentrate vertices around the playable coast. The far rows
+  // stretch into the haze rather than terminating on a visible rectangle.
+  sea.geometry = new T.PlaneGeometry(1, 1, 384, 192)
+  const pos = sea.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) * 2,
+      v = 0.5 - pos.getY(i)
+    pos.setXYZ(i, 138 * u + 407 * u ** 9, -(141 + 96 * v + 392 * v ** 5), 0)
+  }
+  sea.position.set(0, 0, 0)
+  sea.material = new T.ShaderMaterial({
+    uniforms: water.material.uniforms,
+    vertexShader: tideVertex,
+    fragmentShader: common + seaFragment,
+  })
+  sea.frustumCulled = false
   scene.add(water, lake, mere, spring, sea)
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2)),
     postCam = new T.Camera()
@@ -711,7 +738,30 @@ export async function renderKit(el, progress) {
       depthWrite: false,
     })
   const blurMat = screen(blur, { source: u(null), stepUV: u(new T.Vector2()), threshold: u(0.7) })
+  // Preserve the last completed scene on the GPU only when a threshold is crossed.
+  let previous = null,
+    enteredAt = -10
+  function transition() {
+    const w = frame.width,
+      h = frame.height
+    if (!previous || previous.width !== w || previous.height !== h) {
+      previous?.dispose()
+      previous = new T.WebGLRenderTarget(w, h, { depthBuffer: false })
+      final.uniforms.lastRoom.value = previous.texture
+    }
+    // The completed HDR frame and bloom still hold the last view between frames.
+    final.uniforms.dissolve.value = 0
+    quad.material = final
+    final.uniforms.lastRoom.value = null
+    ren.setRenderTarget(previous)
+    ren.render(quad, postCam)
+    ren.setRenderTarget(null)
+    final.uniforms.lastRoom.value = previous.texture
+    enteredAt = U.time.value
+  }
   const final = screen(post, {
+    lastRoom: u(null),
+    dissolve: u(0),
     sunPos: u(V()),
     night: U.night,
     focus: U.focus,
@@ -799,7 +849,7 @@ export async function renderKit(el, progress) {
   const moatWater = new T.Box3(V(-35, -0.05, 25), V(35, 0.05, 50))
   const mereWater = new T.Box3(V(-72, -0.1, 12), V(-41, 0.1, 52))
   const springBounds = new T.Box3(V(-108, -0.1, -41), V(-71, 0.1, 10))
-  const seaBounds = new T.Box3(V(-160, -0.1, 141), V(160, 0.1, 362))
+  const seaBounds = new T.Box3(V(-545, -1, 141), V(545, 1, 629))
   const actorCenter = V()
   function draw(time, hit = 0, fade = 1) {
     U.time.value = time
@@ -879,8 +929,9 @@ export async function renderKit(el, progress) {
     quad.material = final
     final.uniforms.hit.value = hit
     final.uniforms.fade.value = fade
+    final.uniforms.dissolve.value = clamp(1 - (time - enteredAt) / 0.38)
     ren.setRenderTarget(null)
     ren.render(quad, postCam)
   }
-  return { scene, cam, ren, draw, bake, U, M, ripple, resize }
+  return { scene, cam, ren, transition, draw, bake, U, M, ripple, resize }
 }

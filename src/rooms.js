@@ -1,3 +1,4 @@
+import { layout, relativeHeight, fits, roster, guardianFor, waypoint } from './architecture.js'
 // Each entrance has a stable save id. Local chamber coordinates live above
 // the landscape, so effects and graves cannot leak between the two spaces.
 import { floor, blocked, outside } from './land.js'
@@ -60,6 +61,7 @@ export const guardians = [
     chain: ['slash', 'cut', 'plunge', 'nova', 'cut'],
   },
 ]
+guardians.push(...roster.slice(5).map(guardianFor))
 const styles = ['archive', 'chapel', 'banquet', 'observatory', 'vault', 'forge']
 export function register(
   id,
@@ -76,17 +78,10 @@ export function register(
   if (byId.has(id)) return byId.get(id)
   const seed = Array.from(id).reduce((s, c) => (Math.imul(s, 31) + c.charCodeAt(0)) >>> 0, 19)
   const small = group === 'village'
-  const w = boss >= 0 ? 11.6 : small ? 5.68 + (seed % 4) * 0.18 : 7.23 + (seed % 5) * 0.34
-  const d = boss >= 0 ? 13.35 : small ? 7.58 : 9.38 + (seed % 3) * 0.55
-  const run = small ? 3.44 : boss >= 0 ? 6.54 : 4.67
-  const lift = small ? 3.38 : boss >= 0 ? 5.74 : 4.54
-  const side = seed % 2 === 0 ? 1 : -1
-  const cut = w - (small ? 2.31 : 3.18)
-  const bay = small ? 2.14 : 3.48 + (seed % 5) * 0.43
-  const span = run - (small ? 0.49 : 0.82)
+  const plan = layout(id, small)
+  if (boss >= 0 && boss !== plan.boss) throw Error('Guardian mismatch ' + id)
   const room = {
-    bay,
-    span,
+    ...plan,
     id,
     name,
     dx: x,
@@ -97,21 +92,8 @@ export function register(
     style,
     group,
     seed,
-    boss,
     walk,
     existing,
-    w,
-    d,
-    run,
-    lift,
-    cut,
-    side,
-    chest: { x: side * (small ? 2 : 3), z: d - 1.31 },
-    steps: { x: (side * (w + cut)) / 2, z: run + 0.77 },
-    other: { x: (-side * (w + cut)) / 2, z: -run - 0.82 },
-    exit: { x: 0, z: d - 0.6 },
-    panel: { x: 0, z: -d + 0.27 },
-    tunnel: { x: 0, z: -d - 9.74 },
   }
   byId.set(id, room)
   rooms.push(room)
@@ -311,102 +293,36 @@ export function clampWalk(a) {
   if (!onWalk(a.x, a.z, 0.28)) a.z = a.prevZ
   a.y = WALK
 }
-// Navigation uses explicit connected surfaces. Upper galleries and the
-// passage beneath them can occupy the same horizontal coordinates.
-export function levelHeight(r, x, z, level) {
-  if (level === 1) return BASE + r.lift * clamp((r.run - z) / (2 * r.run))
-  if (level === 2) return BASE + r.lift
-  if (level === 3) return BASE + r.lift * (1 + clamp((r.run + z) / (2 * r.run)))
-  return level === 4 ? BASE + r.lift * 2 : BASE
-}
 export function heightAt(g, a) {
-  return g.room ? levelHeight(g.room, a.x, a.z, a.level) : g.walking ? WALK : floor(a.z, a.x)
+  return g.room ? BASE + relativeHeight(g.room, a.x, a.z) : g.walking ? WALK : floor(a.z, a.x)
 }
 export function roomMove(r, a, open) {
-  const { w, d, cut, side, run } = r
-  let x = clamp(a.x * side, -w - r.bay + 1.94, w - 0.54),
-    z = clamp(a.z, -d - (open ? 10.35 : -0.53), d - 0.55)
-  const edge = cut + 0.28,
-    top = run + 0.26
-  let level = a.level || 0
-  if (level) x = Math.max(-w + 0.54, x)
-  if (level === 0) {
-    if (z < -d + 0.53) {
-      if (!open || abs(x) > 1.24) {
-        if (open && a.prevZ < -d + 0.53) x = clamp(x, -1.24, 1.24)
-        else z = -d + 0.53
-      }
-    }
-    if (a.prevZ < -d + 0.53 && z < -d + 0.53) x = clamp(x, -1.24, 1.24)
-    // The other flight and both galleries leave headroom below.
-    if (x > cut - 0.22 && z < top && z > -run - 0.21) {
-      if (a.prevZ >= top - 0.001) {
-        if (x >= edge) level = 1
-        else z = top
-      } else if (a.prevZ <= -run - 0.21) z = -run - 0.21
-      else x = cut - 0.22
-    }
-    if (x < -w + 0.59 && abs(z) > r.span - 0.54) {
-      if (a.prevX * side < -w + 0.59) z = clamp(z, -r.span + 0.54, r.span - 0.54)
-      else x = -w + 0.59
-    }
-    if (x < -cut + 0.23 && abs(z) > r.span - 0.5 && abs(z) < run + 0.35) {
-      if (a.prevX * side >= -cut + 0.23) x = -cut + 0.23
-      else if (abs(a.prevZ) < r.span - 0.5) z = clamp(z, -r.span + 0.5, r.span - 0.5)
-      else z = Math.sign(z) * (run + 0.35)
-    }
-    if (z <= -d + 1.24 && abs(x) > 2.03) z = -d + 1.24
-    if (z > d - 1.41 && abs(x) > 1.85) z = d - 1.41
-  } else if (level === 1) {
-    x = clamp(x, edge, w - 0.54)
-    if (z >= top) level = 0
-    if (z <= -top) level = 2
-  } else if (level === 2) {
-    z = Math.max(z, -d + 1.15)
-    if (z > -top) {
-      if (x >= edge) level = 1
-      else if (x <= -edge) level = 3
-      else z = -top
-    }
-  } else if (level === 3) {
-    x = clamp(x, -w + 0.54, -edge)
-    if (z <= -top) level = 2
-    if (z >= top) level = 4
-  } else {
-    z = Math.min(z, d - 0.61)
-    if (z < top) {
-      if (x <= -edge) level = 3
-      else z = top
-    }
-    if (Math.hypot(x * side - r.chest.x, z - r.chest.z) < 0.86) z = Math.min(z, r.chest.z - 0.86)
-  }
-  a.x = x * side
-  a.z = z
-  a.level = level
-  a.y = levelHeight(r, a.x, z, level)
+  const step = (x, z) => fits(r, x, z, open)
+  if (!step(a.x, a.prevZ)) a.x = a.prevX
+  if (!step(a.x, a.z)) a.z = a.prevZ
+  const cell = r.at(a.x, a.z)
+  a.level = cell?.level ?? 0
+  a.y = BASE + relativeHeight(r, a.x, a.z)
 }
 export function interaction(g) {
   const { p, room: r, s } = g
-  const near = (point, radius = 2.1) => Math.hypot(p.x - point.x, p.z - point.z) < radius
   if (!r) {
     const door = nearby(p, g.walking)
     return door ? ['Enter ' + door.name, 'enter', door.id] : null
   }
-  if (!p.level) {
-    if (p.x * r.side < -r.w - r.bay + 3.55 && abs(p.z) < 1.99 && !s.vigils[r.id])
-      return ['Read the keeper’s journal', 'journal']
-    if (near(r.exit, 2.28)) return ['Leave ' + r.name, 'exit']
-    if (!s.passages[r.id] && near(r.panel, 2.56)) return ['Pull the loose sconce', 'reveal']
-    if (near(r.tunnel, 2.38)) return ['Follow passage to ' + byId.get(r.link).name, 'passage', r.link]
-  }
-  if (p.level === 4) {
-    if (!s.caches[r.id] && near(r.chest, 1.81)) return ['Unseal coffer', 'cache']
-    if (r.walk && near(r.exit, 2.3)) return ['Step onto the battlements', 'walk']
-  }
+  const near = (target, radius = 1.82) =>
+    r.at(p.x, p.z)?.n === target.cell && Math.hypot(p.x - target.x, p.z - target.z) < radius
+  if (near(r.exit)) return ['Leave ' + r.name, 'exit']
+  if (near(r.panel) && !s.passages[r.id]) return [r.mechanism, 'reveal']
+  if (near(r.tunnel)) return ['Follow passage to ' + byId.get(r.link).name, 'passage', r.link]
+  if (near(r.book) && !s.vigils[r.id]) return ['Read the keeper’s journal', 'journal']
+  if (!s.caches[r.id] && near(r.chest, 1.39)) return ['Unseal coffer', 'cache']
+  if (r.walk && near(r.high)) return ['Step onto the battlements', 'walk']
+  if (g.dormant && Math.hypot(p.x, p.z) < 2.22) return ['Challenge ' + guardians[r.boss].name, 'challenge']
   return null
 }
 export function chamberGoals(g) {
-  const { room: r, s, p } = g
+  const { room: r, p, s } = g
   if (!r)
     return rooms
       .filter((r) => r.walk)
@@ -414,10 +330,40 @@ export function chamberGoals(g) {
         (a, b) => Math.hypot(p.x - a.walk.x, p.z - a.walk.z) - Math.hypot(p.x - b.walk.x, p.z - b.walk.z),
       )
       .slice(0, 2)
-      .map((r) => r.walk)
-  if (p.level === 4) return [!s.caches[r.id] ? r.chest : r.walk ? r.exit : { x: r.other.x, z: r.run }]
-  if (p.level === 3) return [{ x: r.other.x, z: r.run + 0.77 }]
-  if (p.level === 2) return [r.other]
-  if (p.level === 1) return [{ x: r.steps.x, z: -r.run - 0.77 }]
-  return [r.steps, s.passages[r.id] ? r.tunnel : r.panel]
+      .map((a) => a.walk)
+  const guide = (target) => waypoint(r, p, target)
+  if (r.at(p.x, p.z)?.hidden) return [guide(r.tunnel)]
+  const primary = !s.caches[r.id] ? r.chest : r.walk ? r.high : r.exit
+  return [guide(primary), guide(s.passages[r.id] ? r.tunnel : r.panel)]
+}
+
+// Keep the interaction key for precise control. Straight approaches can also
+// cross a threshold without interrupting a walk or sprint.
+export function crossing(g, input) {
+  if (input.y < 0.63 || Math.abs(input.x) > 0.49 || g.p.act || g.lock || input.guard) return false
+  const [, key, id] = g.prompt ?? []
+  if (!['enter', 'walk', 'passage', 'exit'].includes(key)) return false
+  const r = g.room ?? byId.get(id)
+  const door =
+    key === 'enter'
+      ? g.walking
+        ? r.walk
+        : r
+      : key === 'walk'
+        ? r.high
+        : key === 'exit'
+          ? r.exit
+          : r.tunnel
+  const face = key === 'enter' ? (g.walking ? (Math.sign(r.walk.x) * pi) / 2 : r.yaw) : (-door.i * pi) / 2
+  if (cos(input.yaw - face) <= 0.89) return false
+  const x = g.p.x - door.x,
+    z = g.p.z - door.z
+  // The clearance point is set back from the physical leaf. Stay in range
+  // even if a sprint carries the player beyond that point during a blend.
+  if (key === 'enter') {
+    const lateral = x * cos(face) - z * sin(face)
+    const approach = x * sin(face) + z * cos(face)
+    return Math.abs(lateral) < 1.08 && approach < 1.08
+  }
+  return Math.hypot(x, z) < 1.08
 }

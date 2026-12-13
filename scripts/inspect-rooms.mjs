@@ -1,83 +1,81 @@
-// Walk each flight in both directions, recover both exits and test the
-// alternate route. Can run headlessly or against the generated village.
+// Test the actual movement solver rather than teleporting between room features.
 import { Campaign, angle, distance } from '../src/combat.js'
 import { rooms, BASE, byId } from '../src/rooms.js'
+import { pathTo } from '../src/architecture.js'
 export function inspectRooms() {
   let flights = 0,
     walkDoors = 0,
     passages = 0,
-    returned = 0
-  const issue = []
+    entrances = 0
+  const issues = []
   for (const r of rooms) {
     try {
       const g = new Campaign()
       g.s.won = [true, true]
-      g.roster.forEach((e) => (e.hidden = true))
       const p = g.p
       const use = (key, id) => {
-        if (g.prompt?.[1] !== key || (id && g.prompt?.[2] !== id))
+        if (g.prompt?.[1] !== key || (id && g.prompt[2] !== id))
           throw Error('Expected ' + key + ' received ' + g.prompt?.join(',') + ' at ' + [p.x, p.z, p.level])
         g.interact()
         for (const e of g.enemies) e.hidden = true
       }
-      const walk = (x, z) => {
-        const dest = { x, z }
-        for (let n = 0; n < 470 && distance(p, dest) > 0.17; n++)
-          g.update(1 / 60, { y: 1, yaw: angle(p, dest), sprint: true })
-        if (distance(p, dest) > 0.21) throw Error('Blocked to ' + [x, z] + ' at ' + [p.x, p.z, p.level])
+      const visits = new Set()
+      const walk = (to) => {
+        for (const dest of pathTo(g.room, p, to)) {
+          for (let n = 0; n < 260 && distance(p, dest) > 0.16; n++) {
+            g.update(1 / 60, { y: 1, yaw: angle(p, dest), sprint: true })
+            visits.add(p.level)
+          }
+          if (distance(p, dest) > 0.21)
+            throw Error('Blocked toward ' + [dest.x, dest.z] + ' at ' + [p.x, p.z, p.level])
+        }
       }
       Object.assign(p, { x: r.x, z: r.z })
       use('enter', r.id)
-
-      walk(0, 0)
-      walk(-r.side * (r.w + r.bay - 2.72), 0)
+      if (g.dormant) {
+        walk(r.sigil)
+        use('challenge')
+      }
+      if (g.enemies[0]?.kind !== r.boss + 6) throw Error('Missing guardian')
+      walk(r.book)
       use('journal')
-      walk(0, 0)
-      const { steps: a, other: b, d, run } = r
-      const front = run + 1.23,
-        rear = -run - 1.21
-      walk(0, front)
-      walk(a.x, front)
-      walk(a.x, rear)
-      if (p.level !== 2 || Math.abs(p.y - BASE - r.lift) > 0.01) throw Error('First landing')
-      walk(b.x, rear)
-      walk(b.x, front)
-      if (p.level !== 4 || Math.abs(p.y - BASE - 2 * r.lift) > 0.01) throw Error('Upper gallery')
+      visits.clear()
+      walk(r.chest)
+      if (
+        p.level !== 4 ||
+        Math.abs(p.y - BASE - 2 * r.lift) > 0.01 ||
+        ![1, 2, 3].every((k) => visits.has(k))
+      )
+        throw Error('Ascent')
       flights += 2
-      walk(r.chest.x, d - 2.62)
       use('cache')
       if (r.walk) {
-        walk(0, d - 1.8)
+        walk(r.high)
         use('walk')
         use('enter', r.id)
         if (p.level !== 4) throw Error('Wrong re-entry level')
         walkDoors++
       }
-      walk(b.x, front)
-      walk(b.x, rear)
-      walk(a.x, rear)
-      walk(a.x, front)
-      if (p.level !== 0 || p.y !== BASE) throw Error('Ground floor')
+      visits.clear()
+      walk(r.exit)
+      if (p.level !== 0 || p.y !== BASE || ![1, 2, 3].every((k) => visits.has(k))) throw Error('Descent')
       flights += 2
-      walk(0, front)
-      walk(0, d - 1.7)
       use('exit')
       if (g.room || distance(r, p) > 0.06) throw Error('Wrong exterior')
-      returned++
+      entrances++
       use('enter', r.id)
-      walk(0, -d + 1.45)
+      walk(r.panel)
       use('reveal')
-      walk(0, -d - 9)
+      walk(r.tunnel)
       use('passage', r.link)
       if (g.room !== byId.get(r.link)) throw Error('Passage destination')
-      walk(0, 0)
-      walk(0, g.room.d - 2.16)
+      walk(g.room.exit)
       use('exit')
       passages++
     } catch (err) {
-      issue.push(r.id + ' ' + err.message)
+      issues.push(r.id + ' ' + err.message)
     }
   }
-  if (issue.length) throw Error(issue.length + ' failure(s)\n' + issue.slice(0, 12).join('\n'))
-  return { entrances: returned, flights, walkDoors, passages }
+  if (issues.length) throw Error(issues.length + ' failure(s)\n' + issues.slice(0, 12).join('\n'))
+  return { entrances, flights, walkDoors, passages }
 }

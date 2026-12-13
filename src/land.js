@@ -67,6 +67,8 @@ export function hillside(x, z) {
     h = mix(h, 1.23 + 0.58 * moor, smooth((z - 110) / 21))
     h = mix(h, -0.41 + 0.136 * moor, smooth((z + waves - 143) / 7))
     h = mix(1.8, h, smooth((Math.hypot(x - 12, z - 142) - 5) / 3.67))
+    // Below the break the sand must stay beneath the deepest wave trough.
+    h -= 0.93 * smooth((z - 149) / 13)
   }
   const inMoat = z > 22 && z < 52 && abs(x) < 36
   const inLake = x < -42 && x > -73 && z >= 12 && z <= 52

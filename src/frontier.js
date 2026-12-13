@@ -1,3 +1,4 @@
+import { fleet } from './fleet.js'
 import * as T from 'three'
 import { Batch, group, grid, lathe, pi, tau, sin, cos, mix } from './mesh.js'
 import { hillside } from './land.js'
@@ -196,7 +197,7 @@ export function frontier(parent, M, obs, pane, pennant, banner) {
   }
   for (let d of [-1, 1]) b.box(roof, iron, 89 + d * 3.73, 30.17, 5, 10.54, 0.44, 9.52, [0, 0, -d * 0.734])
   for (let j = 0; j < 6; j++) b.cyl(steel, copper, 89, 33.62, 1 + j * 1.61, 0.013, 0.241, 1.56, 6)
-  // Salt Strand. Two wrecks lie beyond the strand in deeper water.
+  // Salt Strand. Two ships ride at anchor in deeper water.
   const tx = 12,
     tz = 142
   obs.push([tx, tz, 3.45])
@@ -223,55 +224,7 @@ export function frontier(parent, M, obs, pane, pennant, banner) {
   b.cyl(glass, 0xffd281, tx, 26.6, tz, 1.49, 1.49, 3.99, 16)
   b.cyl(roof, iron, tx, 31.58, tz, 0.08, 3.53, 6.2, 12)
   b.cyl(steel, gold, tx, 35, tz, 0.012, 0.139, 3.14)
-  for (let side of [-1, 1]) {
-    b.at(side * 46, 0, 174, -0.7 * side, 1.26)
-    for (let d of [-1, 1]) {
-      b.add(
-        branch,
-        wood,
-        grid(24, 4, (u, v) => [
-          (u - 0.5) * 26,
-          v * 5.31 - 1.6 + 2 * (2 * u - 1) ** 4,
-          d * 4.7 * sin(pi * u) ** 0.65 * (0.56 + 0.44 * v),
-        ]),
-      )
-      const beam = Array.from({ length: 25 }, (_, i) => [
-        (i / 24 - 0.5) * 26,
-        3.71 + 2 * (i / 12 - 1) ** 4,
-        d * 4.7 * sin((pi * i) / 24) ** 0.65,
-      ])
-      b.tube(steel, copper, beam, 0.19, 24, 5)
-      for (let i = 0; i < 10; i++)
-        b.ball(
-          pane,
-          0xffaa4b,
-          (i - 4.5) * 1.9,
-          1.82,
-          d * 4.18 * sin(pi * (0.5 + ((i - 4.5) * 1.9) / 26)) ** 0.65,
-          0.28,
-          0.33,
-          0.25,
-        )
-    }
-    for (let x of [-6, 1, 8]) {
-      const h = x === 1 ? 24 : 18
-      b.cyl(branch, wood, x, h / 2, 0, 0.117, 0.276, h)
-      for (let d of [-1, 1]) b.line(branch, wood, [x, h - 0.39, 0], [x + d * 3, 3.52, 3.61 * d], 0.043)
-      for (let f of [0.49, 0.73, 0.95]) {
-        const w = 6.54 - f * 2.51
-        b.line(branch, wood, [x - w * 0.5, h * f, 0], [x + w * 0.5, h * f, 0], 0.107)
-        b.add(
-          plain,
-          side === 1 ? 0x862a23 : 0xb7b297,
-          grid(7, 8, (u, v) => [
-            x + (u - 0.5) * w * (1.23 - 0.23 * v),
-            h * (f - 0.21 + 0.21 * v) + 0.28 * cos(pi * u),
-            sin(pi * v) * 1.26 + 0.33 * sin(pi * u),
-          ]),
-        )
-      }
-    }
-  }
+  const ships = fleet(parent, M)
   b.at()
   // Starfall's pierced gate and moving astrolabe.
   for (let d of [-1, 1]) {
@@ -345,6 +298,7 @@ export function frontier(parent, M, obs, pane, pennant, banner) {
   ray.position.x = 31
   beacon.add(ray)
   return (time, save) => {
+    ships(time)
     bell.rotation.z = 0.18 * sin(time * 0.72)
     stars.rotation.z = time * 0.124
     beacon.rotation.y = time * 0.47

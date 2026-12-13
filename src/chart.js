@@ -1,3 +1,4 @@
+import { directions, opening } from './architecture.js'
 import { rooms, byId } from './rooms.js'
 import { bounds, flames, wildRoads, shrines } from './paths.js'
 import { pi, tau, sin, cos, abs, clamp } from './mesh.js'
@@ -271,7 +272,7 @@ export function chart(canvas, game) {
   c.restore()
   for (const r of rooms) {
     const done = game.s.explored[r.id]
-    const boss = r.boss >= 0 && !game.s.vanquished[r.id]
+    const boss = (r.boss < 5 || done) && !game.s.vanquished[r.id]
     c.save()
     c.translate(r.x, r.z)
     c.rotate(pi / 4)
@@ -334,20 +335,26 @@ export function chart(canvas, game) {
   c.shadowBlur = 0
 }
 
-// A plan of the current interior. Shape, stairs and all markers come from
-// the same layout used for movement, including the mirrored west flight.
+// The plan shows the same openings and stepped galleries as the play space.
 export function floorPlan(canvas, g) {
   const c = canvas.getContext('2d')
   const { p, s, room: r } = g,
-    { d, w, cut, run, side, bay, span } = r
+    { size } = r
   const gold = '#ebcf91',
     edge = '#aa9163',
     ink = '#0f1518',
     blue = '#8ddbe0'
   const open = s.passages[r.id],
-    scale = Math.min(870 / (2 * w + bay), 838 / (2 * d + (open ? 11 : 0)))
-  const X = (x) => 720 + scale * (x + (side * bay) / 2),
-    Z = (z) => 603 + scale * (z + (open ? 5.5 : 0))
+    visible = r.cells.filter((q) => open || !q.hidden)
+  const bounds = (k) => [
+    Math.min(...visible.map((q) => q[k])) - size / 2,
+    Math.max(...visible.map((q) => q[k])) + size / 2,
+  ]
+  const [left, right] = bounds('x'),
+    [top, bottom] = bounds('z')
+  const scale = Math.min(1160 / (right - left), 818 / (bottom - top))
+  const X = (x) => 720 + scale * (x - (left + right) / 2),
+    Z = (z) => 605 + scale * (z - (top + bottom) / 2)
   c.setTransform(1, 0, 0, 1, 0, 0)
   const pat = c.createRadialGradient(720, 600, 70, 720, 600, 900)
   pat.addColorStop(0, '#293335')
@@ -374,34 +381,54 @@ export function floorPlan(canvas, g) {
     type(shape, X(x), Z(z) + 8, 34, color)
     if (label) type(label, X(x), Z(z) + 39, 23, color)
   }
-  type(r.name, 720, 93, 54)
+  type(r.name, 720, 90, 50)
   type(
     ['Ground floor', 'Lower stairs', 'Gallery', 'Upper stairs', 'Crown floor'][p.level],
     720,
-    145,
-    29,
+    141,
+    28,
     blue,
   )
-  if (open) {
-    box(-1.65, -d - 11, 3.3, 11, '#252d2d')
-    type('To ' + byId.get(r.link).name, 720, 181, 24, blue)
+  for (const cell of visible) {
+    const { x, z, level, hidden, up } = cell
+    const tint = hidden
+      ? '#234149'
+      : level === 1 || level === 3
+        ? '#695136'
+        : level === p.level
+          ? '#343632'
+          : level === 2
+            ? '#514637'
+            : level === 4
+              ? '#574a3a'
+              : '#292b2a'
+    box(x - size / 2, z - size / 2, size, size, tint, tint)
+    for (let i = 0; i < 4; i++) {
+      const [u, v] = directions[i],
+        gap = opening(r, cell, i, open)
+      if (gap === size / 2) continue
+      c.strokeStyle = hidden ? blue : edge
+      c.lineWidth = 2.5
+      for (let q of [-1, 1]) {
+        c.beginPath()
+        for (let k of [gap, size / 2])
+          c.lineTo(X(x + (u * size) / 2 + v * q * k), Z(z + (v * size) / 2 - u * q * k))
+        c.stroke()
+      }
+    }
+    if (up !== null) type('↑→↓←'[up], X(x), Z(z) + 10, Math.min(53, scale * size * 0.63))
   }
-  box(-w, -d, 2 * w, d * 2, '#262622')
-  box(side > 0 ? -w - bay : w, -span, bay, span * 2, '#352d25')
-  for (const q of [-1, 1]) {
-    const k = q * side,
-      x = k > 0 ? cut : -w
-    const highlight = p.level === (q > 0 ? 1 : 3)
-    box(x, -run, w - cut, 2 * run, highlight ? '#7b6242' : '#393934')
-    for (let j = 0; j < 18; j++) box(x, run * (j / 9 - 1), w - cut, 0.012, ink, '#74664d')
-    type(q > 0 ? '↑' : '↓', X((k * (w + cut)) / 2), Z(0) + 12, 56)
+  const tag = (q, symbol, label, color = gold) => {
+    const cell = r.cells[q.cell]
+    mark(cell.x, cell.z, symbol, label, color)
   }
-  box(-w, -d, w * 2, d - run, p.level === 2 ? '#695639' : '#2c3333')
-  box(-w, run, w * 2, d - run, p.level === 4 ? '#695639' : '#2c3333')
-  mark(0, -d + 1.63, open ? '◇' : '✦', open ? 'Passage' : 'Tapestry', blue)
-  mark(0, d - 1.84, '◇', p.level === 4 && r.walk ? 'High Walk' : 'Entrance')
-  if (!s.caches[r.id]) mark(r.chest.x, r.chest.z - 0.92, '▣', '')
-  if (!s.vigils[r.id]) mark(-side * (w + bay - 1.45), 0, '✧', 'Journal')
+  tag(r.exit, '◇', 'Exit')
+  if (!s.caches[r.id]) tag(r.chest, '▣', r.walk ? 'Coffer · Walk' : 'Coffer')
+  else if (r.walk) tag(r.high, '◇', 'High Walk')
+  if (!s.vigils[r.id]) tag(r.book, '✧', 'Journal')
+  if (open) tag(r.tunnel, '◇', 'Passage', blue)
+  else if (s.vigils[r.id]) tag(r.panel, '✦', 'Secret', blue)
+  if (g.dormant) mark(0, 0, '◆', 'Summon', '#ffab81')
   if (g.enemies[0]?.health) mark(g.enemies[0].x, g.enemies[0].z, '◆', 'Guardian', '#ff9469')
   if (g.graveHere) mark(s.grave.x, s.grave.z, '✦', 'Ash', '#ffad74')
   c.save()
@@ -418,12 +445,22 @@ export function floorPlan(canvas, g) {
   c.closePath()
   c.fill()
   c.restore()
-  type('Follow the arrows up both flights to the coffer.', 720, 1086, 29)
   type(
-    r.walk ? 'The upper door leads onto the High Walk.' : 'Search beneath the gallery for a way through.',
+    open
+      ? 'Passage to ' + byId.get(r.link).name
+      : s.vigils[r.id]
+        ? r.mechanism
+        : 'Find the journal for a clue to the hidden door.',
     720,
-    1132,
-    26,
-    edge,
+    1088,
+    28,
+    blue,
+  )
+  type(
+    r.walk ? 'Arrows lead up to the High Walk.' : 'Arrows indicate the direction of ascent.',
+    720,
+    1135,
+    25,
+    gold,
   )
 }

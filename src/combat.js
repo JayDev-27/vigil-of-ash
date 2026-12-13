@@ -1,3 +1,4 @@
+import { lineOpen, waypoint, fits } from './architecture.js'
 import {
   BASE,
   WALK,
@@ -177,10 +178,14 @@ export class Campaign {
     this.s.visited = flames.map(
       (_, i) => !!save.visited?.[i] || i === 2 || i === this.s.checkpoint || (i === 0 && this.s.entered),
     )
+    // Move pre-atlas graves off the retired stairs without losing their ash.
+    if (this.s.grave?.room && !this.s.grave.atlas)
+      Object.assign(this.s.grave, { x: 0, z: 0, level: 0, atlas: true })
     this.event = event
     this.reset()
   }
   reset() {
+    this.dormant = false
     this.room = null
     this.walking = false
     const s = this.s
@@ -256,19 +261,21 @@ export class Campaign {
     Object.assign(p, { level: 0, vx: 0, vz: 0, speed: 0, block: false, inv: 0.65 })
     if (room) {
       s.explored[room.id] = true
-      Object.assign(p, { x: 0, z: room.d - (room.group === 'village' ? 3.96 : 4.69), y: BASE, yaw: 0 })
-      if (fromWalk)
-        Object.assign(p, { level: 4, y: BASE + 2 * room.lift, z: room.d - 2.02, x: -room.side * 1.6 })
-      if (key === 'passage') {
-        s.passages[room.id] = true
-        Object.assign(p, { z: -room.d - 6.86, yaw: pi })
+      Object.assign(p, room.spawn, { y: BASE })
+      if (fromWalk || key === 'passage') {
+        const path = fromWalk ? room.upper : room.secret
+        const end = path.at(-1)
+        Object.assign(p, {
+          x: end.x,
+          z: end.z,
+          level: end.level,
+          y: BASE + (end.level * room.lift) / 2,
+          yaw: angle(end, path.at(-2)),
+        })
+        if (!fromWalk) s.passages[room.id] = true
       }
-      if (room.boss >= 0 && !s.vanquished[room.id]) {
-        const foe = actor(0, -3.56, room.boss + 6)
-        foe.y = BASE
-        foe.health = foe.max = Math.round(foe.max * (1 + 0.25 * (s.cycle - 1)))
-        this.enemies.push(foe)
-      }
+      this.dormant = room.boss >= 5 && !s.vanquished[room.id]
+      if (!this.dormant && !s.vanquished[room.id]) this.summon()
     } else if (this.walking) {
       Object.assign(p, prior.walk, { y: WALK, yaw: prior.walk.z < -50 ? pi : 0 })
     } else {
@@ -277,6 +284,19 @@ export class Campaign {
     p.prevZ = p.z
     p.prevX = p.x
     this.event('threshold', p)
+  }
+  summon() {
+    const { room, s } = this
+    if (!room || s.vanquished[room.id] || this.enemies.length) return
+    this.dormant = false
+    const e = actor(0, room.boss < 5 ? -3.56 : -room.size * 0.74, room.boss + 6)
+    e.y = BASE
+    e.health = e.max = Math.round(e.max * (1 + 0.25 * (s.cycle - 1)))
+    this.enemies.push(e)
+    if (room.boss >= 5) {
+      this.lock = e
+      this.event('awaken', e)
+    }
   }
   get graveHere() {
     const grave = this.s.grave
@@ -312,10 +332,12 @@ export class Campaign {
     if (this.walking) return 'Follow the parapet to a tower door'
     if (this.room) {
       const r = this.room
-      if (this.p.z < -r.d) return 'Follow the passage to ' + byId.get(r.link).name
-      if (r.boss >= 0 && !this.s.vanquished[r.id]) return 'Defeat ' + names[6 + r.boss]
+      if (r.at(this.p.x, this.p.z)?.hidden) return 'Follow the passage to ' + byId.get(r.link).name
+      if (this.dormant && !this.p.level && !this.s.vigils[r.id])
+        return 'Read the journal or challenge ' + names[6 + r.boss] + ' at the seal'
+      if (this.boss) return 'Defeat ' + names[6 + r.boss]
       if (!this.s.caches[r.id]) return 'Climb both flights to the sealed coffer'
-      if (!this.s.passages[r.id]) return 'Search behind the tapestry below the gallery'
+      if (!this.s.passages[r.id]) return r.mechanism + ' to uncover the passage'
       return 'Passage open to ' + byId.get(r.link).name
     }
     const next = this.shrine
@@ -353,21 +375,7 @@ export class Campaign {
     return this.enemies.filter((e) => !e.hidden && e.health > 0)
   }
   clearPath(a, b) {
-    if (this.room) {
-      if (
-        a.level > 0 ||
-        b.level > 0 ||
-        Math.min(a.x * this.room.side, b.x * this.room.side) < -this.room.cut - 1.3
-      )
-        return false
-      const u = Math.min(a.z, b.z),
-        v = Math.max(a.z, b.z)
-      if (u < -this.room.d && v > -this.room.d) {
-        const x = mix(a.x, b.x, (-this.room.d - a.z) / (b.z - a.z))
-        return this.s.passages[this.room.id] && abs(x) < 1.3
-      }
-      return true
-    }
+    if (this.room) return !a.level && !b.level && lineOpen(this.room, a, b, this.s.passages[this.room.id])
     const count = Math.ceil(distance(a, b) * 2.5)
     for (let i = 1; i < count; i++) {
       const x = mix(a.x, b.x, i / count),
@@ -459,6 +467,7 @@ export class Campaign {
       return
     }
     if (['enter', 'exit', 'passage', 'walk'].includes(key)) this.changeZone(key, i)
+    if (key === 'challenge') this.summon()
     if (key === 'reveal') {
       s.passages[this.room.id] = true
       this.event('secret', this.p)
@@ -723,7 +732,11 @@ export class Campaign {
             x: p.x,
             z: p.z,
             ash: this.s.ash,
-            ...(this.room ? { room: this.room.id, level: p.level } : this.walking ? { walk: true } : {}),
+            ...(this.room
+              ? { room: this.room.id, level: p.level, atlas: true }
+              : this.walking
+                ? { walk: true }
+                : {}),
           }
         : null
       this.s.ash = 0
@@ -750,7 +763,7 @@ export class Campaign {
     }
     if (
       this.room &&
-      (p.level || p.z < -this.room.d - 0.25 || p.x * this.room.side < -this.room.cut - 1.3)
+      (p.level || this.room.at(p.x, p.z)?.hidden || Math.max(abs(p.x), abs(p.z)) > this.room.d - 0.32)
     ) {
       if (this.boss === e) this.boss = null
       if (e.aggro) {
@@ -802,6 +815,13 @@ export class Campaign {
       }
     }
     if (boss) this.boss = e
+    if (this.room && !e.act && !lineOpen(this.room, e, p, false, 0.42)) {
+      const target = waypoint(this.room, e, p)
+      e.yaw = turn(e.yaw, angle(e, target), dt * 4.5)
+      if (abs(delta(e.yaw, angle(e, target))) < 0.61)
+        advance(e, angle(e, target), dt * (second ? 3.68 : 2.68))
+      return
+    }
     let aim = angle(e, p)
     if (e.act !== 'stun' && (!isAttack(e.act) || e.phase < 0.31))
       e.yaw = turn(e.yaw, aim, dt * (boss ? 3.1 : 4.3))
@@ -809,12 +829,12 @@ export class Campaign {
       action(e, 'nova', 1.67)
       e.enraged = true
       this.event('rage', e)
-      if (k === 4 || k === 7 || k === 8 || k === 10) this.curse(e, 6)
+      if (k === 4 || k === 7 || k === 8 || k === 10 || (k > 10 && k % 3 === 1)) this.curse(e, 6)
     }
     const reach = boss ? 3.51 : 2.31
     if (!e.act) {
       if (k >= 6 && e.cooldown <= 0 && d > 5 && e.combo % 3 === 0) {
-        const leap = k === 9 || k === 6 || k === 8
+        const leap = k === 9 || k === 6 || k === 8 || (k > 10 && k % 3 !== 1)
         action(e, leap ? 'plunge' : 'nova', k === 9 ? 1.32 : 1.76)
         if (!leap || k === 8) this.curse(e, second ? 5 : 3)
         this.event('wind', e)
@@ -839,12 +859,14 @@ export class Campaign {
               : ['smash', 'cut', 'slash', 'nova', 'power']
         if (k >= 6) chain = guardians[k - 6].chain
         let move = boss ? chain[e.combo % chain.length] : ['cut', 'slash', 'power'][e.combo % 3]
-        if ([4, 7, 8, 10].includes(k) && move === 'nova') this.curse(e, second ? 5 : 3)
+        if (([4, 7, 8, 10].includes(k) || (k > 10 && k % 3 === 2)) && move === 'nova')
+          this.curse(e, second ? 5 : 3)
         action(
           e,
           move,
           (move === 'nova' ? 1.64 : move === 'cut' || move === 'slash' ? 1.137 : 1.48) *
-            (second ? 0.79 : 1),
+            (second ? 0.79 : 1) *
+            (guardians[k - 6]?.tempo ?? 1),
         )
         e.combo++
         this.event('wind', e)
@@ -872,10 +894,19 @@ export class Campaign {
     if (this.room) {
       const limit = this.room.cut - 0.3
       for (let i = 0; i < count; i++) {
-        const a = (i * pi * 2) / (count - 1),
-          r = i ? 3.58 : 0
-        const x = clamp(this.p.x + (e.kind === 7 ? sin(toward) * i * 0.94 : cos(a) * r), -limit, limit)
-        const z = clamp(this.p.z + (e.kind === 7 ? cos(toward) * i * 0.94 : sin(a) * r), -11.8, 11.8)
+        const pattern = guardians[e.kind - 6]?.pattern
+        const a = (i * pi * 2) / (count - 1) + (pattern ?? 0) * 0.73,
+          r = i ? (pattern === 2 ? i * 0.88 : pattern === 3 ? 2.56 : 3.58) : 0
+        const x = clamp(
+          this.p.x + (e.kind === 7 || pattern === 1 ? sin(toward) * i * 0.94 : cos(a) * r),
+          -limit,
+          limit,
+        )
+        const z = clamp(
+          this.p.z + (e.kind === 7 || pattern === 1 ? cos(toward) * i * 0.94 : sin(a) * r),
+          -limit,
+          limit,
+        )
         this.curses.push({
           x,
           z,
@@ -1006,9 +1037,11 @@ export class Campaign {
         if (d < 1.09) advance(e, angle(e, other), (d - 1.09) * 0.51)
       }
       if (this.room) {
-        const x = this.room.cut - 0.95
-        e.x = clamp(e.x, -x, x)
+        const limit = this.room.d - 1.83
+        e.x = clamp(e.x, -limit, limit)
         e.z = clamp(e.z, -this.room.d + 1.74, this.room.d - 1.85)
+        if (!fits(this.room, e.x, z, false)) e.x = x
+        if (!fits(this.room, e.x, e.z, false)) e.z = z
         e.y = BASE
       } else constrain(e, this.s, this.gateLift > 0.39)
       if (e.act === 'plunge')

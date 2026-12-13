@@ -1,5 +1,6 @@
+import { fits } from './architecture.js'
 import { interior } from './interior.js'
-import { rooms, byId, BASE, WALK, heightAt, guardians } from './rooms.js'
+import { rooms, byId, BASE, WALK, crossing, heightAt, guardians } from './rooms.js'
 import { group } from './mesh.js'
 import { introduction } from './intro.js'
 import { flames, bounds } from './paths.js'
@@ -34,6 +35,7 @@ let paused = '',
   yaw = 0,
   pitch = 0.104,
   zoom = 5.51,
+  nextDoor = 0,
   kick = 0,
   wound = 0,
   camHeight = 2.27
@@ -128,6 +130,7 @@ function begin() {
 }
 function onEvent(key, a, n) {
   if (key === 'reset') {
+    nextDoor = 0
     yaw = a?.yaw || 0
     sideView = 0
     armFraction = 1
@@ -138,6 +141,8 @@ function onEvent(key, a, n) {
     return
   }
   if (key === 'threshold') {
+    nextDoor = time + 0.48
+    app.transition?.()
     started = true
     armFraction = 1
     yaw = a.yaw
@@ -203,9 +208,20 @@ function onEvent(key, a, n) {
       burst(0xffcb49, 38)
       break
     case 'wave':
-      fx.ring(a.x, a.y + 0.139, a.z, n, a.kind === 5 ? 0x68cdff : a.kind ? 0xff4217 : 0xffc752, 0.44)
-      burst(a.kind === 5 ? 0x98e6ff : a.kind ? 0xfa2710 : 0xffcb49, 39)
+      fx.ring(
+        a.x,
+        a.y + 0.139,
+        a.z,
+        n,
+        guardians[a.kind - 6]?.sigil ?? (a.kind === 5 ? 0x68cdff : a.kind ? 0xff4217 : 0xffc752),
+        0.44,
+      )
+      burst(guardians[a.kind - 6]?.sigil ?? (a.kind === 5 ? 0x98e6ff : a.kind ? 0xfa2710 : 0xffcb49), 39)
       kick = 0.15
+      break
+    case 'awaken':
+      burst(guardians[a.kind - 6].sigil, 68)
+      audio.play('spawn')
       break
     case 'secret':
       audio.play('gate')
@@ -214,11 +230,7 @@ function onEvent(key, a, n) {
     case 'journal':
       audio.play('heal')
       burst(0x99dbdf, 37)
-      notice(
-        'A keeper’s journal',
-        '“Behind the cloth, a blue light marks the way to ' + byId.get(game.room.link).name + '.”',
-        4.1,
-      )
+      notice('A keeper’s journal', game.room.mechanism + ' to reach ' + byId.get(game.room.link).name, 4.1)
       break
     case 'cache':
       audio.play('seal')
@@ -257,7 +269,7 @@ function onEvent(key, a, n) {
       else notice('Sovereign fallen', game.objective, 4.1)
       break
     case 'rage':
-      burst(a.kind === 5 ? 0x68cdff : 0xf52610, 31)
+      burst(guardians[a.kind - 6]?.sigil ?? (a.kind === 5 ? 0x68cdff : 0xf52610), 31)
       break
     case 'foot':
       if (game.room || game.walking) break
@@ -283,19 +295,20 @@ function onEvent(key, a, n) {
 }
 await intro.stage(0.88, 'Arming the watch')
 game = new Campaign(progress(), onEvent)
-function view(kind) {
+function view(kind, reuse) {
   const model = knight(scene, M, kind),
-    shadow = fx.blob(),
-    trail = fx.trail(),
-    aura = fx.glow(0, 0, 0, 0xff5520, 1.65, 1.9, 1.34)
-  let scale = [1, 0.997, 1.15, 1.67, 1.88, 1.62, 1.62, 1.51, 1.93, 1.67, 1.65][kind]
+    shadow = reuse?.shadow ?? fx.blob(),
+    trail = reuse?.trail ?? fx.trail(),
+    aura = reuse?.aura ?? fx.glow(0, 0, 0, 0xff5520, 1.65, 1.9, 1.34)
+  let scale =
+    [1, 0.997, 1.15, 1.67, 1.88, 1.62, 1.62, 1.51, 1.93, 1.67, 1.65][kind] ?? guardians[kind - 6].scale
   if (kind === 0) model.root.scale.set(0.975, 1.155, 0.994)
   else model.root.scale.setScalar(scale)
   model.root.traverse((o) => {
     if (o.isMesh) o.layers.enable(2)
   })
   shadow.scale.setScalar(scale)
-  let label = document.createElement('div')
+  let label = reuse?.label ?? document.createElement('div')
   label.innerHTML = '<i></i><span></span>'
   $('labels').append(label)
   return { model, shadow, trail, aura, label, scale }
@@ -305,7 +318,17 @@ actors = game.enemies.map((e) => view(e.kind))
 const guardianViews = new Map()
 function poseEnemies(dt) {
   const foe = game.room ? game.enemies[0] : null
-  if (foe && !guardianViews.has(foe.kind)) guardianViews.set(foe.kind, view(foe.kind))
+  if (foe && !guardianViews.has(foe.kind)) {
+    // Reuse one set of effects, labels and shadow for the summoned wardens.
+    if (guardianViews.size >= 3) {
+      const [kind, old] = guardianViews.entries().next().value
+      old.model.root.removeFromParent()
+      old.model.root.traverse((o) => o.geometry?.dispose())
+      guardianViews.delete(kind)
+      old.trail(old.model, false)
+      guardianViews.set(foe.kind, view(foe.kind, old))
+    } else guardianViews.set(foe.kind, view(foe.kind))
+  }
   for (const [kind, model] of guardianViews) pose(kind === foe?.kind ? foe : { hidden: true }, model, dt)
   game.roster.forEach((a, i) => pose(game.room || game.walking ? { hidden: true } : a, actors[i], dt))
 }
@@ -355,7 +378,10 @@ function pose(actor, render, dt) {
     model.tip.getWorldPosition(aura.position)
     aura.material.opacity = clamp(actor.phase * 2.6)
     aura.material.color
-      .set(actor.kind === 5 ? 0x65ddff : actor.act === 'nova' ? 0xf52647 : 0xff691a)
+      .set(
+        guardians[actor.kind - 6]?.sigil ??
+          (actor.kind === 5 ? 0x65ddff : actor.act === 'nova' ? 0xf52647 : 0xff691a),
+      )
       .multiplyScalar(3)
   }
   trail(model, attack && actor.phase > (fast ? 0.29 : 0.5) && actor.phase < (fast ? 0.57 : 0.756))
@@ -403,30 +429,24 @@ function setCamera(dt) {
     const r = game.room
     if (r) {
       const y = heightAt(game, p)
-      // Keep the camera inside the open passage until the camera itself
-      // crosses the threshold, including when walking out into the hall.
-      const tunnel =
-        !p.level &&
-        game.s.passages[r.id] &&
-        (p.z < -r.d + 0.39 || (abs(p.x) < 1.22 && desired.z < -r.d + 0.58))
-      const alcove = !p.level && p.x * r.side < -r.cut + 0.5
-      if (tunnel) desired.x = clamp(desired.x, -1.19, 1.19)
-      else if (alcove) {
-        desired.x = r.side * clamp(desired.x * r.side, -r.w - r.bay + 0.58, r.w - 0.54)
-        if (desired.x * r.side < -r.w + 0.51) desired.z = clamp(desired.z, -r.span + 0.36, r.span - 0.36)
-        desired.y = min(BASE + r.lift - 0.72, desired.y)
-      } else desired.x = clamp(desired.x, -r.w + 0.52, r.w - 0.52)
-      desired.z = clamp(desired.z, tunnel ? -r.d - 10.43 : -r.d + 0.58, r.d - 0.61)
-      if (tunnel) desired.y = clamp(desired.y, BASE + 0.61, BASE + 2.69)
-      else {
-        desired.y = clamp(desired.y, y + 0.45, BASE + 2 * r.lift + (r.group === 'village' ? 2.54 : 4.69))
-        if (!p.level && desired.z < -r.run + 0.4) desired.y = min(desired.y, BASE + r.lift - 0.76)
-        if (p.level === 1 || p.level === 3) {
-          const rise = p.level === 1 ? 1 : -1
-          const front = cos(orbit) * rise
-          desired.y += front > 0.33 ? 0.31 : front < -0.33 ? 1.54 : 0
+      const open = game.s.passages[r.id]
+      // Trace the spring arm against the same door clearances as the controller.
+      let end = 1
+      for (let j = 1; j <= 28; j++) {
+        const f = j / 28
+        if (!fits(r, mix(p.x, desired.x, f), mix(p.z, desired.z, f), open, 0.11)) {
+          end = (j - 1) / 28
+          break
         }
       }
+      desired.x = mix(p.x, desired.x, end)
+      desired.z = mix(p.z, desired.z, end)
+      const low = heightAt(game, desired)
+      const ceiling = r.at(desired.x, desired.z)?.hidden ? 4.06 : r.ceiling
+      desired.y = clamp(desired.y, low + 0.52, low + ceiling - 0.61)
+      if (p.level === 1 || p.level === 3)
+        desired.y = clamp(desired.y + 0.53, low + 1.4, low + ceiling - 0.56)
+      if (end < 0.63) desired.y = min(desired.y, y + 1.93 + end * 1.2)
     } else {
       desired.y = max(WALK + 1.68, desired.y)
       if (p.z > -76 && abs(desired.x) < 27.5) desired.x = Math.sign(p.x) * 27.5
@@ -854,7 +874,7 @@ function panel(mode) {
           '</section>'
         : '<section><h2>The two seals</h2><p class="em">' +
           game.objective +
-          '</p><p>Press E at a gold diamond door. Climb both flights for a coffer, or search beneath the rear gallery for a loose sconce. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
+          '</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
           stats +
           '</section><section><h2>Controls</h2><dl>' +
           controls.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') +
@@ -1141,6 +1161,10 @@ function frame(now) {
   if (paused) return
   time += dt
   let input = inputs(dt)
+  if (time > nextDoor && crossing(game, input)) {
+    game.interact()
+    input.yaw = yaw
+  }
   for (let n = Math.ceil(dt / 0.0167), i = 0; i < n; i++) game.update(dt / n, input)
   const { p, enemies, s } = game
   if (dead && p.t > 3.79) {
