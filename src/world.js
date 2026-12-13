@@ -1,3 +1,4 @@
+import { archipelago } from './archipelago.js'
 import * as T from 'three'
 import { settleTowers, entrances } from './thresholds.js'
 import { Batch, group, lathe, grid, clamp, rnd, pick, cos, sin, tau, pi, abs, sqrt } from './mesh.js'
@@ -539,6 +540,7 @@ export function world({ M, scene, U, cam }) {
   const torches = lights.splice(12)
   const aqua = Array.from({ length: 6 }, (_, i) => [-69 + i * 5.98, 6.12, 31.6, 1])
   const allLights = [
+    ...archipelago(scene, M),
     ...lights,
     ...torches,
     ...aqua,
@@ -558,6 +560,10 @@ export function world({ M, scene, U, cam }) {
     pillars,
     update(t, dt, game) {
       outer.update(t, dt, game)
+      for (const boat of game.vessels) {
+        U.hulls.value[boat.i].set(boat.x, boat.z, boat.yaw, boat.k)
+        U.way.value.setComponent(boat.i, boat.v)
+      }
       const eye = cam.position
       inner.visible = eye.y > 10 || (abs(eye.x) < 23 && eye.z > -40) || eye.z > 14
       sanctuary.visible = eye.y > 10 || eye.z < 14

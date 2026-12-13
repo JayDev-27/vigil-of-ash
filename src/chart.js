@@ -248,6 +248,7 @@ export function chart(canvas, game) {
   leader('Cinder Moor', -5, 61, -119, 64)
   leader('South watch', -23, 82, -119, 84)
   leader('Dawnbough Abbey', -6, 99, -119, 104)
+  for (let x of [-29, 33]) type('⚓', x, 151, 7.5, pale)
   type('THE HOLLOW SEE', 158, 98, 7.36)
   type('V I G I L    O F    A S H', 158, 108, 4.77, pale)
   c.save()
@@ -289,7 +290,12 @@ export function chart(canvas, game) {
   type('◇   Entrance', -160, 123, 5.55)
   type('◆   Explored', -160, 134, 5.55)
   type('◆   Guardian', -160, 145, 5.55, '#ff926c')
-  type(Object.keys(game.s.explored).length + ' / ' + rooms.length + ' discovered', 158, 135, 5.44)
+  type(
+    rooms.filter((r) => game.s.explored[r.id]).length + ' / ' + rooms.length + ' discovered',
+    158,
+    135,
+    5.44,
+  )
   for (let t of game.room ? [] : game.targets) {
     c.save()
     c.translate(t.x, t.z)

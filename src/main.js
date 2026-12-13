@@ -1,3 +1,5 @@
+import { seaChart, pickPort } from './seaChart.js'
+import { ships, islands, islandHeight, harbors, courses, localPoint, pierAt } from './voyage.js'
 import { fits } from './architecture.js'
 import { interior } from './interior.js'
 import { rooms, byId, BASE, WALK, crossing, heightAt, guardians } from './rooms.js'
@@ -146,13 +148,25 @@ function onEvent(key, a, n) {
     started = true
     armFraction = 1
     yaw = a.yaw
-    pitch = game.room ? 0.113 : -0.18
+    pitch = game.room
+      ? 0.113
+      : game.sea?.mode === 'island'
+        ? a.z < islands[game.sea.port - 1].z - 32
+          ? game.sea.port === 2
+            ? 0.321
+            : 0.247
+          : -0.069
+        : -0.18
     sideView = 0
     camHeight = a.y + 2.46
-    audio.play('rest')
+    audio.play(game.sea && !game.room ? 'moor' : 'rest')
     notice(
       game.area,
-      game.room ? game.objective : game.walking ? 'Tower doors line the parapet' : 'The Hollow See',
+      game.room || game.sea
+        ? game.objective
+        : game.walking
+          ? 'Tower doors line the parapet'
+          : 'The Hollow See',
       1.95,
     )
     goalUntil = time + 6
@@ -330,7 +344,9 @@ function poseEnemies(dt) {
     } else guardianViews.set(foe.kind, view(foe.kind))
   }
   for (const [kind, model] of guardianViews) pose(kind === foe?.kind ? foe : { hidden: true }, model, dt)
-  game.roster.forEach((a, i) => pose(game.room || game.walking ? { hidden: true } : a, actors[i], dt))
+  game.roster.forEach((a, i) =>
+    pose(game.room || game.walking || game.sea ? { hidden: true } : a, actors[i], dt),
+  )
 }
 function environment(t, dt, tour = false) {
   const inside = game.room && !tour
@@ -399,6 +415,19 @@ function pose(actor, render, dt) {
 const nearCamera = []
 function setCamera(dt) {
   const { p, lock } = game
+  const sea = !game.room && game.sea
+  if (sea?.mode === 'helm') {
+    const b = game.vessels[sea.ship]
+    yaw = b.yaw - pi / 2
+    const fx = cos(b.yaw),
+      fz = -sin(b.yaw)
+    const offset = 37 + Math.abs(b.v) * 0.26
+    cam.position.set(b.x - fx * offset - fz * 18, 18.4 + Math.abs(b.v) * 0.24, b.z - fz * offset + fx * 18)
+    cam.lookAt(b.x + fx * 11, 12.6, b.z + fz * 11)
+    app.U.sight.value.w = 0
+    cam.updateMatrixWorld()
+    return
+  }
   app.U.sight.value.set(p.x, p.y + 1.21, p.z, 1)
   if (!lock && sideView > 0.03 && pitch < 0) pitch = mix(pitch, -0.024, 1 - Math.exp(-dt * 3.8))
   if (lock) {
@@ -416,7 +445,7 @@ function setCamera(dt) {
   focus.x += cos(orbit) * shoulder
   focus.z -= sin(orbit) * shoulder
   let dir = V(sin(orbit) * cos(pitch), -sin(pitch), cos(orbit) * cos(pitch))
-  const dist = game.room ? min(zoom, lock ? 4.78 : 4.26) : lock ? 5.15 : zoom
+  const dist = sea?.mode === 'deck' ? 3.26 : game.room ? min(zoom, lock ? 4.78 : 4.26) : lock ? 5.15 : zoom
   // Orbit on a sphere around the shoulders, shortened at walls and columns.
   // Begin the sweep at the knight, letting the over-shoulder offset grow
   // with the available space so it cannot push the lens through a side wall.
@@ -462,6 +491,34 @@ function setCamera(dt) {
     const wanted = Math.atan2(targetY - cam.position.y, flat)
     const stair = game.room && (p.level === 1 || p.level === 3)
     cam.rotation.set(mix(wanted, pitch, clamp((off - 0.35) * 1.51) * (stair ? 0.37 : 1)), orbit, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    return
+  }
+  if (sea) {
+    app.U.sight.value.w = 2
+    if (sea.mode === 'deck') {
+      const b = game.vessels[sea.ship]
+      const pos = localPoint(b, desired)
+      if (pos.u < -6.1 && p.y < b.k * 5.26) desired.y = Math.max(desired.y, 6.81 * b.k)
+    } else {
+      const a = islands[sea.port - 1]
+      for (let n = 1; n <= 30; n++) {
+        const pt = pivot.clone().lerp(desired, n / 30),
+          u = pt.x - a.x,
+          v = pt.z - a.z
+        if (
+          (abs(u) < 14.89 && v > -4.21 && v < 16.9) ||
+          (abs(u - 22 * a.side) < 4.6 && v > 7.1 && v < 17.7)
+        ) {
+          desired.lerpVectors(pivot, desired, (n - 1) / 30)
+          break
+        }
+      }
+    }
+    cam.position.copy(desired)
+    const lift = sea.mode === 'deck' ? 0.87 : 0.2
+    const flat = Math.hypot(p.x - desired.x, p.z - desired.z)
+    cam.rotation.set(Math.atan2(camHeight - lift - desired.y, Math.max(0.35, flat)), orbit, 0, 'YXZ')
     cam.updateMatrixWorld()
     return
   }
@@ -541,7 +598,50 @@ function setCamera(dt) {
   }
   cam.updateMatrixWorld()
 }
+const helm = document.createElement('div')
+helm.id = 'voyage'
+helm.hidden = true
+$('hud').append(helm)
+function marineHud() {
+  const sea = game.sea,
+    b = game.vessels[sea?.ship]
+  helm.hidden = !!game.room || !sea
+  if (helm.hidden) return
+  const ship = ships[b.i].name
+  const touch = matchMedia('(pointer:coarse)').matches
+  let title = ship,
+    text = ''
+  if (sea.mode === 'helm') {
+    const target = harbors(b.i)[sea.auto ?? courses(game)[0]]
+    const bearing = Math.round(((Math.atan2(target.x - b.x, b.z - target.z) * 180) / pi + 360) % 360)
+    title = (sea.auto == null ? 'Bearing' : 'Sailing to') + ' · ' + target.name
+    text =
+      Math.round(distance(b, target)) +
+      ' m   ·   ' +
+      bearing +
+      '°   ·   ' +
+      Math.round(Math.abs(b.v) * 1.944) +
+      ' kn'
+    text += '   ·   ' + (touch ? 'Lock' : 'Q') + (touch ? ' course · Tap compass' : ' course · N chart')
+  } else if (sea.mode === 'deck') {
+    const { u, v } = localPoint(b, game.p)
+    text =
+      u > 4
+        ? game.s.passages[ships[b.i].cabin]
+          ? 'Bow hatch · Sealed hold'
+          : 'Find the cabin journal to open the hold'
+        : u < -4.65 && v < 0.7
+          ? 'Read the journal to find the hidden hold'
+          : 'Walk aft to the wheel · Cabin behind it'
+  } else {
+    title = islands[sea.port - 1].name
+    text = 'Castle · ' + (sea.port === 1 ? 'West' : 'East') + ' dungeon · North pier'
+  }
+  const content = '<strong>' + title + '</strong><br>' + text
+  if (helm.innerHTML !== content) helm.innerHTML = content
+}
 function bars() {
+  marineHud()
   const { p, boss, s, lock } = game
   const bar = (id, value) => ($(id).style.width = (clamp(value) * 100).toFixed(2) + '%')
   bar('hp', p.health / p.max)
@@ -563,7 +663,7 @@ function bars() {
     if (!m.hidden) m.style.left = 50 - k * 50 + '%'
   }
   const goals = game.targets
-  goals[2] = game.room || game.walking ? null : s.pin
+  goals[2] = game.room || game.walking || game.sea ? null : s.pin
   $('bearing').hidden = !goals[2]
   if (goals[2]) $('bearing').textContent = Math.ceil(distance(p, s.pin)) + ' m'
   document.querySelectorAll('#scale i').forEach((node, i) => {
@@ -679,8 +779,8 @@ function fly(dt, now) {
     cam.translateX(axis('KeyD', 'KeyA') * speed)
     cam.translateZ(axis('KeyS', 'KeyW') * speed)
     cam.position.y += axis('KeyE', 'KeyQ') * speed
-    cam.position.x = clamp(cam.position.x, bounds.west - 8, bounds.east + 8)
-    cam.position.z = clamp(cam.position.z, bounds.north - 8, bounds.south + 8)
+    cam.position.x = clamp(cam.position.x, -187, 187)
+    cam.position.z = clamp(cam.position.z, bounds.north - 8, 473)
     if (game.room) {
       const r = game.room
       cam.position.y = clamp(
@@ -690,8 +790,13 @@ function fly(dt, now) {
       )
       cam.position.x = clamp(cam.position.x, -r.w + 0.24, r.w - 0.24)
       cam.position.z = clamp(cam.position.z, -r.d + 0.22, r.d - 0.22)
-    } else
-      cam.position.y = clamp(cam.position.y, max(0.18, floor(cam.position.z, cam.position.x) + 0.16), 64)
+    } else {
+      let ground = floor(cam.position.z, cam.position.x)
+      for (const a of islands)
+        if (distance(a, cam.position) < 42)
+          ground = islandHeight(cam.position.x - a.x, cam.position.z - a.z)
+      cam.position.y = clamp(cam.position.y, max(0.18, ground + 0.16), 77)
+    }
     $('photo').hidden = now > photoHint
   }
   environment(time, 0)
@@ -731,20 +836,27 @@ function openMap() {
 }
 function refreshMap() {
   if (localMap) floorPlan($('chart'), game)
+  else if (game.sea) seaChart($('chart'), game)
   else chart($('chart'), game)
   $('switchMap').hidden = !game.room
-  $('switchMap').textContent = localMap ? 'World map' : 'Floor plan'
+  $('switchMap').textContent = localMap ? (game.sea ? 'Sea chart' : 'World map') : 'Floor plan'
   const select = $('travel')
   select.replaceChildren(new Option('Travel to a flame…', ''))
   for (const [i, f] of flames.entries()) if (game.s.visited[i]) select.add(new Option(f.name, String(i)))
-  $('clearPin').hidden = localMap || !game.s.pin
+  for (let j = 1; j <= 2; j++)
+    if (game.s.ports[j]) select.add(new Option(islands[j - 1].name + ' · Pier', 'pier' + j))
+  $('clearPin').hidden = !!game.sea || localMap || !game.s.pin
   $('mapHint').textContent = localMap
     ? game.objective
-    : game.s.pin?.door
-      ? byId.get(game.s.pin.door)?.name
-      : game.s.pin
-        ? 'Waypoint  ·  ' + Math.ceil(distance(game.room || game.p, game.s.pin)) + ' m'
-        : 'Select a gold flame to travel or mark a waypoint'
+    : game.sea
+      ? game.sea.mode === 'helm'
+        ? 'Select a harbor to sail there · Steer to take over'
+        : 'Return to the helm to set a course'
+      : game.s.pin?.door
+        ? byId.get(game.s.pin.door)?.name
+        : game.s.pin
+          ? 'Waypoint  ·  ' + Math.ceil(distance(game.room || game.p, game.s.pin)) + ' m'
+          : 'Select a gold flame to travel or mark a waypoint'
 }
 function travel(index) {
   if (!game.travel(index)) return
@@ -752,7 +864,9 @@ function travel(index) {
   panel('')
 }
 $('travel').onchange = () => {
-  if ($('travel').value !== '') travel(Number($('travel').value))
+  if ($('travel').value.startsWith('pier')) {
+    if (game.travelPort(Number($('travel').value.slice(4)))) panel('')
+  } else if ($('travel').value !== '') travel(Number($('travel').value))
 }
 function mark(point) {
   game.s.pin = point
@@ -766,6 +880,16 @@ $('switchMap').onclick = () => {
 $('clearPin').onclick = () => mark(null)
 $('chart').onclick = (e) => {
   if (localMap) return
+  if (game.sea) {
+    if (game.sea.mode === 'helm' && !game.room) {
+      const i = pickPort($('chart'), e, game)
+      if (i >= 0 && game.vessels[game.sea.ship].port !== i) {
+        game.sea.auto = i
+        panel('')
+      }
+    }
+    return
+  }
   const point = mapPoint($('chart'), e)
   if (!point) return
   const i = flames.findIndex((f) => distance(point, f) < 5)
@@ -874,7 +998,7 @@ function panel(mode) {
           '</section>'
         : '<section><h2>The two seals</h2><p class="em">' +
           game.objective +
-          '</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
+          '</p><p>Take the south piers to sea. At the wheel use W and S for speed, A and D to steer, Q to set a course and E to anchor or dock. Search the captain’s cabin for a journal and a hidden hold.</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
           stats +
           '</section><section><h2>Controls</h2><dl>' +
           controls.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') +
@@ -937,6 +1061,13 @@ function panel(mode) {
       panel('')
       paused = 'intro'
       intro.replay()
+    })
+    choice('Travel to Salt Strand', () => {
+      game.s.visited[9] = true
+      travel(9)
+      yaw = game.p.yaw = angle(game.p, { x: -29, z: 148 })
+      pitch = 0.055
+      notice('The Salt Strand', 'Board Sunward at the west pier or Pale Meridian to the east', 3.8)
     })
     choice('World tour', () => togglePhoto('tour'))
     choice(app.U.night.value ? 'Light  ·  Moon' : 'Light  ·  Dawn', changeLight)
@@ -1153,6 +1284,10 @@ function frame(now) {
   let dt = clamp((now - last) * 0.001, 0, 0.06)
   last = now
   requestAnimationFrame(frame)
+  audio.surf(
+    game.room ? (game.room.ship != null ? 0.28 : 0) : game.sea ? 1 : clamp((game.p.z - 123) / 24),
+    game.sea && !game.room ? game.vessels[game.sea.ship].v : 0,
+  )
   audio.music(!!game.boss, paused || (photo && photo.mode !== 'tour'))
   if (photo) {
     fly(dt, now)
@@ -1160,6 +1295,7 @@ function frame(now) {
   }
   if (paused) return
   time += dt
+  game.oceanTime = time - dt
   let input = inputs(dt)
   if (time > nextDoor && crossing(game, input)) {
     game.interact()
@@ -1180,7 +1316,7 @@ function frame(now) {
   city.port.position.y = mix(city.port.position.y, s.won[0] ? 7.57 : 2.4, 1 - Math.exp(-dt * 1.3))
   if (game.graveHere) ghost.position.set(s.grave.x, heightAt(game, s.grave) + 0.65, s.grave.z)
   ghost.visible = !!game.graveHere
-  beam.visible = beacon.visible = !!s.pin && !game.room && !game.walking
+  beam.visible = beacon.visible = !!s.pin && !game.room && !game.walking && !game.sea
   if (s.pin) {
     const { x, z } = s.pin,
       y = floor(z, x)

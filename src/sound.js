@@ -6,6 +6,8 @@ export function sound() {
     bus,
     noise,
     ambience,
+    breakers,
+    current,
     soundtrack,
     next = 0,
     step = 0
@@ -34,6 +36,12 @@ export function sound() {
     ambience.gain.value = 0.35
     wind.connect(filter).connect(ambience).connect(bus)
     wind.start()
+    current = ctx.createBiquadFilter()
+    current.type = 'bandpass'
+    current.Q.value = 0.45
+    breakers = ctx.createGain()
+    breakers.gain.value = 0
+    wind.connect(current).connect(breakers).connect(bus)
     try {
       soundtrack = score(ctx, bus)
     } catch {
@@ -78,6 +86,11 @@ export function sound() {
   function play(key, wet) {
     if (!enabled || !ctx) return
     switch (key) {
+      case 'moor':
+        tone(198, 0.87, 0.089, 'triangle', 124)
+        tone(246, 0.54, 0.06, 'triangle', 118, 0.18)
+        hiss(692, 1.28, 0.18)
+        break
       case 'gate':
         hiss(370, 1.7, 0.87)
         tone(78, 1.28, 0.31, 'triangle', 37)
@@ -140,6 +153,13 @@ export function sound() {
     next = ctx.currentTime + (battle ? 0.553 : 1.61)
   }
   return {
+    surf(amount, speed) {
+      if (!ctx || !enabled) return
+      const t = ctx.currentTime
+      const wash = 0.55 + 0.24 * Math.sin(t * 1.76) + 0.21 * Math.sin(t * 1.27)
+      breakers.gain.setTargetAtTime(amount * (0.071 + 0.26 * wash ** 2 + 0.012 * Math.abs(speed)), t, 0.16)
+      current.frequency.setTargetAtTime(290 + 446 * wash + 27 * Math.abs(speed), t, 0.19)
+    },
     play,
     start,
     music,

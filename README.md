@@ -20,16 +20,24 @@
 ## A night in the Hollow See
 
 - 🏰 **Choose an entrance.** Face the patrols on the lantern bridge or follow the western bank to a hidden ford.
-- 🗝️ **Explore 84 interiors.** Every tower, workshop and home has its own floor plan, hidden route and named guardian.
+- 🗝️ **Explore 92 interiors.** Each building, cabin and hold has its own floor plan, hidden route and named guardian.
 - ⚔️ **Read your opponent.** Slip behind a sentry, parry a lunge or roll clear of a boss as it enters its second phase.
 - 🧭 **Leave the main road.** Discover eleven checkpoint flames, find seven relics and awaken four shrines for a protective blessing.
 - 🔥 **Risk your ash.** Spend it at a flame or carry it into battle. If you fall, you have one life to reclaim it.
-- 🌊 **Follow the tide.** Watch two ships ride the swells below Salt Strand Light. Press **L** to see the coast at dawn or **B** for a 95-second tour.
+- 🌊 **Sail the Outer Sea.** [Board either ship](#sailing-the-outer-sea), search its sealed hold and sail to two island strongholds.
 
 <table>
 <tr>
-<td width="50%"><img width="100%" src="assets/salt-sails.jpg" alt="Gold sun emblems on the red sails of a three-masted ship at dawn"><p align="center"><sub>Salt Strand · The sun ship</sub></p></td>
+<td width="50%"><img width="100%" src="assets/salt-sails.jpg" alt="Sunward leaving a white wake in the moonlight on the return crossing"><p align="center"><sub>Sunward · Returning to Salt Strand</sub></p></td>
+<td width="50%"><img width="100%" src="assets/prism-pier.jpg" alt="Blue crystal lamps along the pier beneath the rose window of Prism Citadel"><p align="center"><sub>Isle of Glass · Prism Citadel</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img width="100%" src="assets/cabin.jpg" alt="Hanging lights and a brass dial inside the captain’s quarters"><p align="center"><sub>Pale Meridian · Captain’s quarters</sub></p></td>
+<td width="50%"><img width="100%" src="assets/cartographer.jpg" alt="A green glow around the Drowned Cartographer in the sealed hold"><p align="center"><sub>Sealed hold · The Drowned Cartographer</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img width="100%" src="assets/lighthouse.jpg" alt="Veyra with a crown of blue crescents beneath the lighthouse lens"><p align="center"><sub>Salt Strand Light · Veyra, Lantern of Tides</sub></p></td>
+<td width="50%"><img width="100%" src="assets/ember-pier.jpg" alt="Lanterns leading up from the jetty to the Castle of Cinders"><p align="center"><sub>Cairn of Embers · Castle of Cinders</sub></p></td>
 </tr>
 <tr>
 <td width="50%"><img width="100%" src="assets/belfry.jpg" alt="Nera beneath the pipe organ and rose window of the East Belfry"><p align="center"><sub>East Belfry · Nera of the Empty Choir</sub></p></td>
@@ -61,7 +69,7 @@ Start with **WASD** to move, drag to look, and follow the lanterns north. Press 
 
 ### Beyond the gate
 
-The valley spans 212 × 316 world units. You can wade through the moat, cross the mountain passes or circle the castle before going inside. The main gate and western ford both lead to the court. To reach the nave through the court, defeat its Bell Warden. Offshore ships and roof ornaments remain scenery.
+The valley spans 212 × 316 world units. You can wade through the moat, cross the mountain passes or circle the castle before going inside. The main gate and western ford both lead to the court. To reach the nave through the court, defeat its Bell Warden.
 
 ### The High Walk
 
@@ -73,9 +81,9 @@ There are 43 entrances in and around the keep, 22 village houses, 13 watchtowers
 
 ### The guardians
 
-Five guardians defend their chambers as you enter. In the other 79 buildings, stand at the glowing seal and press **E** to challenge the local guardian. Every guardian has a name and a different attack sequence. They share a set of combat moves and an animated armour rig, with variations in crests, timing, colours and spell patterns. Victory in one building leaves the other encounters intact.
+On the mainland, five guardians defend their chambers as you enter. In the other 79 buildings, stand at the glowing seal and press **E** to challenge the local guardian. Every guardian has a name and a different attack sequence. They share a set of combat moves and an animated armour rig, with variations in crests, timing, colours and spell patterns. Victory in one building leaves the other encounters intact.
 
-The two story bosses and Soryn in the snowfield bring the total to **87 boss encounters**. You can complete the story without challenging the building guardians.
+The eight offshore guardians, two story bosses and Soryn in the snowfield bring the total to **95 boss encounters**. At sea, you can challenge guardians at the seals in cabins and castles. Hold and dungeon guardians wake as you approach. You can complete the story without challenging the building guardians.
 
 | Optional guardian | Where to find them |
 | --- | --- |
@@ -86,9 +94,26 @@ The two story bosses and Soryn in the snowfield bring the total to **87 boss enc
 | Orison, the Sunless | The High Lantern, at the far end of the nave |
 | Soryn, Keeper of the Meridian | Frostwake, in the open snowfield |
 
-### At the coast
+### Sailing the Outer Sea
 
-Walk south past Dawnbough Abbey to see the ships offshore. The red sails carry a sun, the ivory sails a crescent. Look for the reflection of the stern lanterns in the troughs. Both ships are scenery and stay offshore. Use **V** to fly the camera closer.
+1. Choose **Esc → Travel to Salt Strand** or walk south past Dawnbough Abbey. Follow the west jetty to **Sunward** under red sails, or the east jetty to **Pale Meridian** under ivory sails. Press **E** to board.
+2. Walk aft and press **E** at the wheel. Use **W** for forward speed, **S** to slow or reverse, **A/D** to steer and **Shift** for extra speed. Press **E** at sea to anchor and explore the ship.
+3. Press **N** at the wheel and select a harbour on the [sea chart](assets/sea-chart.jpg) for automatic sailing and docking. **Q** cycles courses. Steer to resume manual control. If sailing by hand, press **E** near the destination pier to dock.
+4. Press **E** amidships to go ashore. Both ships can visit both islands in either order. Return to the north pier to reboard.
+
+| Destination | Follow the main road | Explore off the road |
+| --- | --- | --- |
+| Cairn of Embers | Castle of Cinders | Pyre Dungeon to the west |
+| Isle of Glass | Prism Citadel | Amethyst Catacombs to the east |
+
+<details>
+<summary><b>How to find the two hidden ship bosses</b></summary>
+
+Walk past the wheel into the captain’s quarters. Read the journal and open the floor plan with **N**. On Sunward, rotate the compass rose to reach Malric, the Keelbound. On Pale Meridian, pull the starboard sconce to find the Drowned Cartographer. Follow each passage into the sealed hold. Once the passage is open, the bow hatch provides a shortcut.
+
+</details>
+
+Sailing takes place in real time. Boarding, docking and entering rooms use short visual transitions. Your save remembers discovered piers and the last ship docked at each one. Choose a discovered pier from the map’s travel menu to return with that ship. Fast travel, death and reloading reset your position at sea.
 
 ### Roads and shrines
 
@@ -183,7 +208,7 @@ The live game uses Cloudflare Workers Static Assets. Only the contents of `dist/
 - [The knight](src/knight.js) combines articulated parts, procedural poses, deforming cloth and a modified head scan. [Combat](src/combat.js) tracks stamina, guard timing, boss phases and checkpoint state. [Web Audio](src/sound.js) mixes synthesized effects with [the adaptive score](src/score.js).
 - [Building plans](src/plans.js) define each footprint, staircase, journal and hidden route. [The layout code](src/architecture.js) turns them into one connected plan for the renderer, movement, sight lines and map.
 - [Thresholds](src/thresholds.js) place the exterior doors and battlements. The renderer blends the last frame into the new view while [interiors](src/interior.js) load as separate zones. Only the active building stays in the scene.
-- [The sea](src/tide.js) shares its wave field with [the fleet](src/fleet.js). Each hull samples waves at its bow, stern and sides. The water combines displaced geometry with reflected scenery, wind ripples and foam.
+- [The sea](src/tide.js) shares its wave field with [the fleet](src/fleet.js). Each hull samples waves at its bow, stern and sides. The water combines displaced geometry with reflected scenery, wind ripples and foam. [Navigation](src/voyage.js) handles steering, anchoring and docking at the [islands](src/archipelago.js). The [voyage tests](tests/voyage.test.js) cover both ships, both island orders, cabin secrets and return trips.
 
 <details>
 <summary><b>Measure reachable ground and check every route</b></summary>
@@ -195,7 +220,7 @@ Once the knight appears on the Vite development site, run this in the browser co
 ;(await import('/scripts/inspect-rooms.mjs')).inspectRooms()
 ```
 
-This runs a separate campaign with combat disabled and the gates open. The controller walks 30 routes in both directions against the generated obstacles. A flood fill on a 0.25-unit grid estimates horizontal area reachable with the knight’s collision radius. It checks approaches to all 130 destinations, including all 84 entrances. The second check visits every interior, climbs and descends both stairs, reads each journal, opens each coffer, takes every hidden passage and tests both sides of the 20 battlement doors. Interior floors are counted separately from the ground area below.
+This runs a separate campaign with combat disabled and the gates open. The controller walks 30 routes in both directions against the generated obstacles. A flood fill on a 0.25-unit grid estimates horizontal area reachable with the knight’s collision radius. It checks approaches to all 130 destinations, including all 84 mainland entrances. The second check visits every mainland interior, climbs and descends both stairs, reads each journal, opens each coffer, takes every hidden passage and tests both sides of the 20 battlement doors. Interior floors are counted separately from the ground area below.
 
 | World bounds | Connected ground |
 | --- | ---: |

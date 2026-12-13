@@ -546,7 +546,7 @@ export function grounds({ scene, M, obs, banner, cam }) {
     land,
     update(t, dt, game) {
       spin(t)
-      animateFrontier(t, game.s)
+      animateFrontier(t, game.s, game.vessels)
       gate.position.y = 0.13 + game.gateLift * 7.5
       land.visible =
         cam.position.z > -35 || abs(cam.position.x) > 19 || cam.position.z < -70 || cam.position.y > 11

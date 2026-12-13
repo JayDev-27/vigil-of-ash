@@ -39,7 +39,7 @@ export function highlands(land, scene, M, obs) {
         let ridges =
           7.6 * sin(a * 12 + 4 * i) + 4.76 * cos(a * 23) + 8.7 * sin(a * 7 + i) + 3.65 * cos(67 * a)
         let y = -7 + (18 + 11 * i + ridges) * v + (cos(a * 135) * 1.65 + rnd(-0.94, 0.99)) * v
-        return [x * r, y - 41 * clamp((z - 0.7) * 5), z * r]
+        return [x * r, y - 104 * clamp((z * r - 154) / 14), z * r]
       },
       true,
     )

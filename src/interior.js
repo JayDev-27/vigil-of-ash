@@ -88,7 +88,7 @@ function furnish(root, M, U, r, state, art) {
   const { w, d, cut, lift, seed, style } = r
   const { rock: R, paving: F, wall: W, plain: P, steel: S, glass: G, branch: Twood } = M
   const { panes, rosePane, rug } = art
-  const timber = r.group === 'village' || style === 'mill'
+  const timber = r.ship != null || r.group === 'village' || style === 'mill'
   const chapel = style === 'chapel'
   const fabric = art.textiles[seed % 4],
     rng = stream(seed)
@@ -391,14 +391,14 @@ function furnish(root, M, U, r, state, art) {
   }
   const accent = palette[r.index % palette.length]
   const patron = guardians[r.boss]
-  const blueHour = ['observatory', 'vault', 'garden'].includes(style) || r.id === 'light'
+  const blueHour = r.ship === 1 || ['observatory', 'vault', 'garden'].includes(style) || r.id === 'light'
   const fixture = patron.sigil
   const { size, cells, index } = r,
     half = size / 2
   const open = () => !!state.passages[r.id]
   let slab
   const roofMat = timber ? Twood : R
-  const plaster = timber && index % 3 !== 0
+  const plaster = r.ship == null && timber && index % 3 !== 0
   const wallMat = plaster ? R : timber ? Twood : W
   const floorMat = timber ? Twood : F
   const wallTint = plaster
@@ -522,6 +522,65 @@ function furnish(root, M, U, r, state, art) {
       }
       if (t % 5 === 1) barrel(-0.6, 0.37, 0.78)
       for (let side of [-1, 1]) pillar(side * (half - 0.47), 0, 0.16, h - 0.02, 0.16)
+      return
+    }
+    if (r.ship != null) {
+      // Frames, riveted portholes and fittings follow the hull's curved ribs.
+      for (const side of [-1, 1]) {
+        const sx = side * (half - 0.34)
+        b.tube(
+          Twood,
+          ebony,
+          [
+            [sx * 0.8, 0.13, 0.3],
+            [sx, 1.31, 0.18],
+            [sx, h - 1.22, 0.17],
+            [sx * 0.64, h - 0.17, 0.22],
+          ],
+          0.17,
+          11,
+          7,
+        )
+        lamp(sx * 0.9, 2.58, 0.49, 0.76)
+      }
+      for (let y of [0.37, h - 0.43]) b.box(Twood, ebony, 0, y, 0.14, size, 0.25, 0.284)
+      const port = (x, y, k) => {
+        b.cyl(G, r.ship ? 0x3887bb : 0xb9541f, x, y, 0.24, k, k, 0.114, 24, [pi / 2, 0, 0])
+        for (let u of [0.84, 1.03]) b.ring(S, gold, x, y, 0.36, k * u, 0.062, null, 26)
+        for (let j = 0; j < 12; j++)
+          b.ball(S, bronze, x + k * cos((j * pi) / 6), y + k * sin((j * pi) / 6), 0.42, 0.054)
+        for (const a of [-1, 1]) b.box(S, bronze, x, y, 0.41, 0.049, 1.79 * k, 0.04, [0, 0, a * 0.7])
+      }
+      if (focus) {
+        for (let d of [-1, 1]) port(d * 1.58, 2.73, 0.55)
+        wheel(0, 2.77, 0.41, 1.07, 16, false)
+        if (r.hold) for (let j = -2; j <= 2; j++) barrel(j * 0.87, 0.5, 0.91)
+        else table(0, 0.66, true)
+      } else if (r.hold || t < 4) {
+        for (let j = -2; j <= 2; j++) {
+          if ((t + j) % 2) barrel(j * 0.92, 0.47, 1.02)
+          else
+            for (let row = 0; row < 1 + ((t + j + 13) % 3); row++) {
+              b.box(Twood, oak, j * 0.92, 0.423 + 0.83 * row, 0.49, 0.86, 0.81, 0.84)
+              for (let a of [-1, 1])
+                b.box(S, bronze, j * 0.92, 0.42 + 0.83 * row, 0.93, 0.069, 1.07, 0.037, [
+                  0,
+                  0,
+                  (a * pi) / 4,
+                ])
+            }
+        }
+        port(0, 3.43, 0.55)
+      } else if (t < 7) {
+        bed()
+        port(0, 2.58, 0.59)
+      } else if (t < 10) {
+        shelf(0, 0, 0)
+        port(1.76, 2.58, 0.51)
+      } else {
+        table(0, 0.61, true)
+        for (let k = -1; k <= 1; k++) port(k * 1.36, 2.54, 0.52)
+      }
       return
     }
     if (focus) {
@@ -684,6 +743,14 @@ function furnish(root, M, U, r, state, art) {
     }
     b.at(x, y, z)
     const cap = h + (c.up === null ? 0 : L)
+    if (r.ship != null) {
+      for (let j = -1; j <= 1; j++) {
+        const dz = (j * size) / 3
+        b.box(Twood, honey, 0, cap - 0.13, dz, size, 0.27, 0.23)
+        for (let q of [-1, 1])
+          b.line(Twood, oak, [q * half, cap - 1.29, dz], [q * (half - 1.37), cap - 0.09, dz], 0.094)
+      }
+    }
     b.box(roofMat, timber ? ebony : 0x776456, 0, cap + 0.1, 0, size + 0.018, 0.21, size + 0.018)
     for (let a of [-1, 1])
       for (let d of [-1, 1]) {

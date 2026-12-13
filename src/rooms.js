@@ -1,3 +1,4 @@
+import { pierAt, floorSea, ships, islands, harbors } from './voyage.js'
 import { layout, relativeHeight, fits, roster, guardianFor, waypoint } from './architecture.js'
 // Each entrance has a stable save id. Local chamber coordinates live above
 // the landscape, so effects and graves cannot leak between the two spaces.
@@ -237,6 +238,47 @@ export function houseDoor(i, x, z, yaw, k) {
     true,
   )
 }
+
+// Offshore rooms have no static mainland door. Their return point follows
+// the ship at anchor or the island gate, even after taking a secret route.
+export const seaRooms = []
+for (const [i, boat] of ships.entries()) {
+  const a = islands[i]
+  for (const [id, name, style, link, hidden] of [
+    [boat.cabin, boat.name + ' · Captain’s Quarters', i ? 'archive' : 'lodging', boat.hold, false],
+    [boat.hold, boat.name + ' · Sealed Hold', i ? 'vault' : 'cellar', boat.cabin, true],
+    [a.castle, i ? 'Prism Citadel' : 'Castle of Cinders', i ? 'observatory' : 'chapel', a.dungeon, false],
+    [a.dungeon, i ? 'Amethyst Catacombs' : 'Pyre Dungeon', i ? 'vault' : 'forge', a.castle, true],
+  ]) {
+    const ship = id === boat.cabin || id === boat.hold
+    const plan = layout(id, false)
+    const r = {
+      ...plan,
+      id,
+      link,
+      style,
+      seed: 7167 + plan.index * 43,
+      group: ship ? 'vessel' : 'isle',
+      offshore: true,
+      ship: ship ? i : null,
+      hold: hidden,
+      yaw: pi,
+      ...(ship ? harbors(i)[0] : { x: a.x, z: a.z }),
+      name,
+    }
+    if (ship) {
+      r.ceiling = hidden ? 6.65 : 5.72
+      r.mechanism = [
+        'Rotate the compass rose',
+        'Slide the silk screen',
+        'Pull the starboard sconce',
+        'Press the moonstone',
+      ][plan.index - 84]
+    }
+    seaRooms.push(r)
+    byId.set(id, r)
+  }
+}
 export function linkRooms() {
   for (const group of new Set(rooms.map((r) => r.group))) {
     const list = rooms.filter((r) => r.group === group)
@@ -294,6 +336,7 @@ export function clampWalk(a) {
   a.y = WALK
 }
 export function heightAt(g, a) {
+  if (!g.room && (g.sea || pierAt(a) >= 0)) return floorSea(g, a)
   return g.room ? BASE + relativeHeight(g.room, a.x, a.z) : g.walking ? WALK : floor(a.z, a.x)
 }
 export function roomMove(r, a, open) {
@@ -312,7 +355,7 @@ export function interaction(g) {
   }
   const near = (target, radius = 1.82) =>
     r.at(p.x, p.z)?.n === target.cell && Math.hypot(p.x - target.x, p.z - target.z) < radius
-  if (near(r.exit)) return ['Leave ' + r.name, 'exit']
+  if (near(r.exit)) return [r.ship != null ? 'Return to deck' : 'Leave ' + r.name, 'exit']
   if (near(r.panel) && !s.passages[r.id]) return [r.mechanism, 'reveal']
   if (near(r.tunnel)) return ['Follow passage to ' + byId.get(r.link).name, 'passage', r.link]
   if (near(r.book) && !s.vigils[r.id]) return ['Read the keeper’s journal', 'journal']

@@ -8,8 +8,8 @@ const swells = [
   [0.034, -1.92, 1.26, 4.63],
 ]
 export const moorings = [
-  [-29, 177, -0.43, 1.17],
-  [33, 172, Math.PI + 0.34, 0.99],
+  [-29, 175, 0, 1.17],
+  [33, 175, Math.PI, 0.99],
 ]
 export function waveHeight(x, z, t) {
   const f = Math.min(1, Math.max(0, (z - 144) / 18))
@@ -52,11 +52,17 @@ export const seaFragment = `
  float detail(vec2 uv){
    return .49*cloudNoise(uv)+.28*cloudNoise(uv*2.32)+.15*cloudNoise(uv*4.72)+.08*cloudNoise(uv*9.07);
  }
- float wake(vec2 p,vec2 center,float yaw,float scale){
+ uniform vec4 hulls[2];
+ uniform vec2 way;
+ float wake(vec2 p,vec2 center,float yaw,float scale,float speed){
     vec2 m=p-center;
     vec2 hull=vec2(dot(m,vec2(cos(yaw),-sin(yaw))),dot(m,vec2(sin(yaw),cos(yaw))))/scale;
     float d=length(hull/vec2(13.38,3.44));
-    return (1.-smoothstep(.08,.74,abs(d-1.)))*(.69+.31*sin(4.*time+d*22.+hull.x));
+    float aft=-hull.x*sign(speed)-6.;
+    float fade=clamp(abs(speed)*.09,0.,1.)*smoothstep(0.,5.,aft)*(1.-smoothstep(8.,43.,aft));
+    float ribbon=abs(abs(hull.y)-2.74-aft*.26);
+    float trail=fade*((1.-smoothstep(0.,3.2,ribbon))*.93+.53*(1.-smoothstep(.5,5.,abs(hull.y))));
+    return trail+(1.-smoothstep(.08,.74,abs(d-1.)))*(.69+.31*sin(4.*time+d*22.+hull.x));
  }
  void main(){
   vec2 p=pos.xz,screen=clip.xy/clip.w*.5+.5;
@@ -99,7 +105,9 @@ export const seaFragment = `
   c+=mix(vec3(1.,.63,.29),vec3(.46,.74,1.),night)*(pow(light,460.)*5.1+pow(light,49.)*.48);
   float wind=detail((p+drift*.81)*4.22);
   float froth=0.;
-  ${moorings.map(([x, z, yaw, size]) => `froth+=wake(p,vec2(${x}.0,${z}.0),${yaw},${size});`).join('\n')}
+  for(int j=0;j<2;j++)froth+=wake(p,hulls[j].xy,hulls[j].z,hulls[j].w,way[j]);
+  float beach=min(length(p-vec2(-72.,310.)),length(p-vec2(81.,355.)));
+  froth+=1.-smoothstep(.18,2.5,abs(beach-40.7-.64*sin(time*2.)-chop));
   float breaking=pow(breaker,5.)*(1.-smoothstep(148.,160.,coast));
   float swash=1.-smoothstep(.2,1.71,abs(coast-148.37-.71*sin(time*1.52+p.x*.34)-eddy.x*1.35));
   float whitecap=smoothstep(.52,.78,swell.z+eddy.y*.35);

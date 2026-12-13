@@ -297,8 +297,8 @@ export function frontier(parent, M, obs, pane, pennant, banner) {
   ray.rotation.z = -pi / 2
   ray.position.x = 31
   beacon.add(ray)
-  return (time, save) => {
-    ships(time)
+  return (time, save, boats) => {
+    ships(time, boats)
     bell.rotation.z = 0.18 * sin(time * 0.72)
     stars.rotation.z = time * 0.124
     beacon.rotation.y = time * 0.47

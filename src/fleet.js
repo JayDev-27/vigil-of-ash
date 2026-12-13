@@ -1,5 +1,6 @@
+import { deckPose, deckWidth } from './voyage.js'
 import { Batch, canvas, group, grid, pi, tau, sin, cos } from './mesh.js'
-import { moorings, waveHeight } from './tide.js'
+import { moorings } from './tide.js'
 
 // Paint the emblems directly onto the bolt widths of the cloth. Both sides
 // use the same UVs, including the repaired seams and the frayed foot.
@@ -98,7 +99,7 @@ function vessel(parent, M, [x, z, yaw, k], azure) {
     hemp = 0x997350,
     trim = azure ? 0x255765 : 0x823332,
     lit = azure ? 0xffcc7a : 0xffa242
-  const width = (u) => (azure ? 3.68 : 4.24) * Math.max(0, sin(pi * u)) ** 0.55 * (1.2 - 0.42 * u)
+  const width = (u) => deckWidth(28 * u - 14, azure)
   const deck = (u) => 3.33 + (azure ? 1.1 : 1.78) * (2 * u - 1) ** 4
   const point = (u, v, d) => [
     28 * u - 14,
@@ -149,10 +150,15 @@ function vessel(parent, M, [x, z, yaw, k], azure) {
       b.at()
     }
     for (let h of [0.3, 0.81]) {
-      const rail = []
+      let rail = []
       for (let i = 0; i < 39; i++) {
         let u = (i + 1) / 40,
           [a, y, z] = point(u, 1, d)
+        if (a > 0.6 && a < 2.81) {
+          if (rail.length > 2) b.tube(steel, brass, rail, 0.057, rail.length, 5)
+          rail = []
+          continue
+        }
         rail.push([a, y + h, z])
         if (h === 0.81) {
           rod([a, y, z], [a, y + 0.88, z], 0.061, oak, wood)
@@ -272,7 +278,7 @@ function vessel(parent, M, [x, z, yaw, k], azure) {
     const lean = azure ? -0.74 : 0.79
     for (let tier = 0; tier < 2; tier++) {
       const a = tier ? w * 0.69 : w,
-        bot = tier ? nest + 0.97 : Math.max(5.6, y + 1.5),
+        bot = tier ? nest + 0.97 : Math.max(7.9, y + 3.7),
         top = tier ? h - 1.49 : nest - 0.58
       const edge = (u, v) => {
         const f = (u - 0.5) * a * (0.8 + 0.17 * v + 0.092 * sin(pi * v)),
@@ -320,21 +326,52 @@ function vessel(parent, M, [x, z, yaw, k], azure) {
       -1.46 * sin(pi * v) * sin(pi * u) - 0.34,
     ]),
   )
+
+  // Aft companionway, stair to the poop deck and a brass binnacle.
+  for (let i = 0; i < 16; i++) {
+    const x = -2.67 - ((i + 0.5) * 3.83) / 16,
+      y = 3.38 + (2.69 * (i + 1)) / 16
+    b.box(wood, oak, x, y - 0.09, 1.54, 0.251, 0.18, 1.86)
+    b.box(steel, brass, x + 0.121, y - 0.045, 1.54, 0.025, 0.046, 1.87)
+    if (i % 2 === 0) rod([x, y, 2.43], [x, y + 0.77, 2.43], 0.047, oak, wood)
+  }
+  rod([-2.67, 4.29, 2.43], [-6.55, 6.93, 2.43], 0.078, brass, steel)
+  b.at(-6.29, 3.44, -0.84, pi / 2)
+  for (let i = -4; i <= 4; i++) b.box(wood, i % 2 ? oak : tar, i * 0.196, 1.19, 0, 0.188, 2.39, 0.18)
+  for (let d of [-1, 1]) {
+    b.box(steel, brass, d * 0.91, 1.22, 0.11, 0.102, 2.43, 0.154)
+    lantern(1.19 * d, 1.72, 0.28, 1.16)
+  }
+  for (let y of [0.24, 1.04, 2.28]) b.box(steel, brass, 0, y, 0.14, 1.84, 0.093, 0.077)
+  b.ring(steel, brass, 0, 1.76, 0.112, 0.335, 0.053)
+  b.cyl(glass, lit, 0, 1.76, 0.112, 0.293, 0.293, 0.024, 20, [pi / 2, 0, 0])
+  b.ball(steel, brass, 0.54, 1.09, 0.24, 0.112)
+  b.at()
+  b.box(wood, oak, -3.36, 3.94, 0, 0.43, 1.19, 0.29)
+  b.cyl(steel, brass, -3.5, 4.59, 0, 0.144, 0.144, 0.61, 12, [0, 0, pi / 2])
+  for (let i = -4; i <= 4; i++) b.box(wood, tar, 8.47, 3.618, 0.174 * i, 1.56, 0.111, 0.153)
+  for (let i of [-1, 1]) {
+    b.box(steel, brass, 8.47, 3.68, i * 0.791, 1.69, 0.064, 0.06)
+    for (let j = 0; j < 7; j++)
+      b.ring(wood, hemp, 4.72, 3.47 + 0.054 * j, i * 2.06, 0.49, 0.044, [pi / 2, 0, 0], 22)
+  }
   b.finish(hull, false)
-  return (time) => {
-    const dx = 9 * cos(yaw),
-      dz = -9 * sin(yaw),
-      sx = 3 * sin(yaw),
-      sz = 3 * cos(yaw)
-    const sample = (u, v) => waveHeight(x + u, z + v, time)
-    const bow = sample(dx, dz),
-      stern = sample(-dx, -dz)
-    hull.position.y = 0.37 * sample(0, 0) + 0.315 * (bow + stern)
-    hull.rotation.z = (bow - stern) / 18
-    hull.rotation.x = (sample(-sx, -sz) - sample(sx, sz)) * 0.097
+  const wheel = group(hull, -3.64, 4.59, 0)
+  for (let r of [0.52, 0.58]) b.ring(steel, brass, 0, 0, 0, r, 0.033, [0, pi / 2, 0], 32)
+  for (let i = 0; i < 10; i++) {
+    const a = (i * tau) / 10
+    rod([0, 0, 0], [0, 0.74 * cos(a), 0.74 * sin(a)], 0.041, oak, wood)
+    b.ball(steel, brass, 0, 0.74 * cos(a), 0.74 * sin(a), 0.063)
+  }
+  b.finish(wheel, false)
+  return (time, boat) => {
+    const { heave, pitch, roll } = deckPose(boat, time)
+    hull.position.set(boat.x, heave, boat.z)
+    hull.rotation.set(roll, boat.yaw, pitch, 'YXZ')
+    wheel.rotation.x = boat.rudder * 1.93
   }
 }
 export function fleet(parent, M) {
-  const ships = moorings.map((berth, i) => vessel(parent, M, berth, i === 1))
-  return (t) => ships.forEach((update) => update(t))
+  const views = moorings.map((berth, i) => vessel(parent, M, berth, i === 1))
+  return (t, boats) => views.forEach((update, i) => update(t, boats[i]))
 }

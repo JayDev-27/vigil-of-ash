@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Campaign, angle, distance, brandNew } from '../src/combat.js'
-import { rooms, guardians, BASE, WALK, crossing, register, linkRooms } from '../src/rooms.js'
+import { seaRooms, rooms, guardians, BASE, WALK, crossing, register, linkRooms } from '../src/rooms.js'
 import { inspectRooms } from '../scripts/inspect-rooms.mjs'
 
 import { plans } from '../src/plans.js'
@@ -32,14 +32,16 @@ test('each building has its own footprint, passage, guardian and combat sequence
         }
     return options.sort()[0]
   }
+  const every = [...rooms, ...seaRooms]
+  assert.equal(every.length, 92)
   for (const keys of [
-    rooms.map(shape),
-    rooms.map((r) => r.pathCode),
-    rooms.map((r) => r.boss),
+    every.map(shape),
+    every.map((r) => r.pathCode),
+    every.map((r) => r.boss),
     guardians.map((g) => g.name),
     guardians.map((g) => g.chain.join('-')),
   ])
-    assert.equal(new Set(keys).size, 84)
+    assert.equal(new Set(keys).size, every.length)
   for (const r of rooms) {
     assert(r.ceiling > 3)
     assert(fits(r, r.spawn.x, r.spawn.z, false))
@@ -102,7 +104,7 @@ test('the parapet connects both wings around the north curtain and prevents step
   assert.equal(g.p.level, 4)
   assert.equal(g.p.y, BASE + 2 * g.room.lift)
 })
-for (const r of rooms.filter((r) => r.boss >= 0))
+for (const r of [...rooms, ...seaRooms].filter((r) => r.boss >= 0))
   test(
     guardians[r.boss].name + ' engages, changes phase and stays defeated without affecting other bosses',
     () => {

@@ -1,3 +1,19 @@
+import {
+  islands,
+  ships,
+  returnPort,
+  newFleet,
+  shipPrompt,
+  useSea,
+  seaExit,
+  seaGoals,
+  seaTask,
+  helmUpdate,
+  boundSea,
+  chooseCourse,
+  pierAt,
+  floorSea,
+} from './voyage.js'
 import { lineOpen, waypoint, fits } from './architecture.js'
 import {
   BASE,
@@ -59,6 +75,7 @@ export const brandNew = () => ({
   taken: relics.map(() => false),
   lit: [false, false],
   won: [false, false],
+  ports: {},
   checkpoint: 2,
   visited: flames.map((_, i) => i === 2),
   frost: false,
@@ -185,6 +202,9 @@ export class Campaign {
     this.reset()
   }
   reset() {
+    this.sea = null
+    this.vessels = newFleet()
+    this.oceanTime = 0
     this.dormant = false
     this.room = null
     this.walking = false
@@ -257,7 +277,7 @@ export class Campaign {
     this.walking = key === 'walk'
     this.lock = this.boss = this.queue = null
     this.curses = []
-    this.enemies = this.walking || room ? [] : this.roster
+    this.enemies = this.walking || room || this.sea ? [] : this.roster
     Object.assign(p, { level: 0, vx: 0, vz: 0, speed: 0, block: false, inv: 0.65 })
     if (room) {
       s.explored[room.id] = true
@@ -274,8 +294,10 @@ export class Campaign {
         })
         if (!fromWalk) s.passages[room.id] = true
       }
-      this.dormant = room.boss >= 5 && !s.vanquished[room.id]
+      this.dormant = !room.hold && room.boss >= 5 && !s.vanquished[room.id]
       if (!this.dormant && !s.vanquished[room.id]) this.summon()
+    } else if (prior?.offshore && this.sea) {
+      seaExit(this, prior)
     } else if (this.walking) {
       Object.assign(p, prior.walk, { y: WALK, yaw: prior.walk.z < -50 ? pi : 0 })
     } else {
@@ -308,9 +330,19 @@ export class Campaign {
   }
   get area() {
     if (this.room) return this.room.name
+    if (this.sea)
+      return this.sea.mode === 'island' ? islands[this.sea.port - 1].name : ships[this.sea.ship].name
     if (this.walking) return 'The High Walk'
     const { x, z } = this.p
     return flames[this.outdoors ? region(x, z) : z < -34 ? 1 : 0].name
+  }
+  travelPort(j) {
+    if (!this.s.ports[j] || !islands[j - 1] || this.p.health <= 0) return false
+    this.s.checkpoint = 9
+    this.s.visited[9] = true
+    this.reset()
+    returnPort(this, j)
+    return true
   }
   travel(i) {
     if (!this.s.visited[i] || this.p.health <= 0) return false
@@ -340,6 +372,8 @@ export class Campaign {
       if (!this.s.passages[r.id]) return r.mechanism + ' to uncover the passage'
       return 'Passage open to ' + byId.get(r.link).name
     }
+    if (this.sea) return seaTask(this)
+    if (this.p.z > 129 && pierAt(this.p) >= 0) return 'Approach the end of the pier to board'
     const next = this.shrine
     if (next)
       return 'Awaken the ' + next.name + ' shrine  ·  ' + this.s.notes.filter(Boolean).length + ' / 4'
@@ -356,6 +390,8 @@ export class Campaign {
   }
   get targets() {
     if (this.room || this.walking) return chamberGoals(this)
+    if (this.sea) return seaGoals(this)
+    if (this.p.z > 125) return this.vessels.map((b) => ({ x: b.x, z: 149 }))
     const next = this.shrine
     if (next) return [next]
     if (this.outdoors && region(this.p.x, this.p.z) === 6 && !this.s.frost) return [this.enemies.at(-1)]
@@ -430,6 +466,7 @@ export class Campaign {
     if (this.graveHere && abs((s.grave.level || 0) - (p.level || 0)) === 0 && distance(p, s.grave) < 2.25)
       return ['Recover ' + s.grave.ash + ' ash', 'grave']
     if (this.room || this.walking) return interaction(this)
+    if (this.sea || pierAt(p) >= 0) return shipPrompt(this)
     for (const [i, r] of shrines.entries())
       if (!s.notes[i] && distance(p, r) < 2.57) return ['Awaken the ' + r.name + ' shrine', 'shrine', i]
     for (let [i, r] of relics.entries())
@@ -462,6 +499,7 @@ export class Campaign {
     if (!prompt || this.p.act) return
     const [, key, i] = prompt,
       s = this.s
+    if (useSea(this, key, i)) return
     if (key === 'critical') {
       this.input('attack')
       return
@@ -545,6 +583,11 @@ export class Campaign {
   }
   input(key, yaw = 0) {
     if (this.p.health <= 0) return
+    if (!this.room && this.sea?.mode === 'helm') {
+      if (key === 'use') this.interact()
+      if (key === 'lock' || key === 'cycle') chooseCourse(this)
+      return
+    }
     if (key === 'crouch') {
       if (!this.p.act) this.p.crouch = !this.p.crouch
       return
@@ -932,6 +975,8 @@ export class Campaign {
     { yaw = 0, x = 0, y = 0, guard = false, sprint = false, walk = false, charging = false } = {},
   ) {
     const p = this.p
+    this.oceanTime += dt
+    if (helmUpdate(this, dt, x, y, sprint)) return
     if (this.frozen > 0) {
       this.frozen -= dt
       return
@@ -1050,13 +1095,15 @@ export class Campaign {
       e.speed = Math.hypot(e.x - x, e.z - z) / dt
       this.steps(e, dt)
     }
-    if (this.room || this.walking) {
-      if (this.room) roomMove(this.room, p, this.s.passages[this.room.id])
+    if (this.room || this.walking || this.sea) {
+      if (this.sea && !this.room) boundSea(this, p)
+      else if (this.room) roomMove(this.room, p, this.s.passages[this.room.id])
       else clampWalk(p)
       if (p.act === 'jump') p.y += sin(pi * p.phase) * 1.14
       if (p.act === 'plunge') p.y += 0.79 * (1 - clamp(p.phase * 1.78))
     } else {
       constrain(p, this.s, this.gateLift > 0.39)
+      if (pierAt(p) >= 0) p.y = floorSea(this, p)
       if (this.s.pin && distance(p, this.s.pin) < 2.42) {
         this.s.pin = null
         this.event('save')

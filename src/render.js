@@ -166,7 +166,7 @@ void main(){
  }
  #endif
  // Soften a stair rail or pier crossing the shoulder camera indoors.
- if(wp.y>89. && sight.w>.5){
+ if((wp.y>89. || (wp.z>150. && sight.w>1.5)) && sight.w>.5){
    vec3 arm=sight.xyz-cameraPosition;
    float f=dot(wp-cameraPosition,arm)/max(.01,dot(arm,arm));
    if(f>0.&&f<.83){
@@ -606,6 +606,8 @@ export async function renderKit(el, progress) {
     grain: u(grain),
     reflected: u(0),
     time: u(0),
+    hulls: u([new T.Vector4(), new T.Vector4()]),
+    way: u(new T.Vector2()),
     env: u(hdr),
     lamps: u(Array.from({ length: 12 }, () => V(0, -40, 0))),
     tints: u(Array.from({ length: 12 }, () => V())),
@@ -711,12 +713,12 @@ export async function renderKit(el, progress) {
   spring.position.set(-89.5, 0, -15.5)
   // Concentrate vertices around the playable coast. The far rows
   // stretch into the haze rather than terminating on a visible rectangle.
-  sea.geometry = new T.PlaneGeometry(1, 1, 384, 192)
+  sea.geometry = new T.PlaneGeometry(1, 1, 384, 300)
   const pos = sea.geometry.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) * 2,
       v = 0.5 - pos.getY(i)
-    pos.setXYZ(i, 138 * u + 407 * u ** 9, -(141 + 96 * v + 392 * v ** 5), 0)
+    pos.setXYZ(i, 192 * u + 353 * u ** 9, -(141 + 341 * v + 419 * v ** 9), 0)
   }
   sea.position.set(0, 0, 0)
   sea.material = new T.ShaderMaterial({
@@ -849,7 +851,7 @@ export async function renderKit(el, progress) {
   const moatWater = new T.Box3(V(-35, -0.05, 25), V(35, 0.05, 50))
   const mereWater = new T.Box3(V(-72, -0.1, 12), V(-41, 0.1, 52))
   const springBounds = new T.Box3(V(-108, -0.1, -41), V(-71, 0.1, 10))
-  const seaBounds = new T.Box3(V(-545, -1, 141), V(545, 1, 629))
+  const seaBounds = new T.Box3(V(-545, -1, 141), V(545, 1, 901))
   const actorCenter = V()
   function draw(time, hit = 0, fade = 1) {
     U.time.value = time

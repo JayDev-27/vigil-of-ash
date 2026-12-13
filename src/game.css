@@ -761,3 +761,31 @@ dt {
     max-width: 94vw;
   }
 }
+#voyage {
+  position: absolute;
+  right: var(--pad);
+  top: 8%;
+  text-align: right;
+  padding: 11px 18px 10px 42px;
+  font:
+    italic clamp(13px, 1.02vw, 21px)/1.6 Lora,
+    Georgia,
+    serif;
+  color: #f6e4be;
+  background: linear-gradient(to right, transparent, #0b111ccc 31%, #141317bd);
+  border-right: 2px solid #ccaf70;
+  text-shadow: 0 1px 4px #000;
+}
+#voyage strong {
+  font:
+    600 1.02em Cinzel,
+    serif;
+  letter-spacing: 0.085em;
+}
+@media (max-width: 940px) {
+  #voyage {
+    top: 15%;
+    font-size: 11px;
+    padding: 4px 9px 5px 24px;
+  }
+}

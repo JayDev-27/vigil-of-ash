@@ -9,7 +9,7 @@ function stream(seed) {
     return lo + ((hi - lo) * seed) / 4294967296
   }
 }
-function firTexture(seed, frost) {
+export function firTexture(seed, frost) {
   const rand = stream(seed)
   return canvas(512, 1024, (c) => {
     c.lineCap = 'round'
@@ -122,7 +122,7 @@ function wildgrass() {
     }
   })
 }
-function wildflowers(seed, palette) {
+export function wildflowers(seed, palette) {
   const rand = stream(seed)
   return canvas(384, 256, (c) => {
     for (let i = 0; i < 140; i++) {
