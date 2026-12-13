@@ -20,12 +20,17 @@
 ## A night in the Hollow See
 
 - 🏰 **Choose an entrance.** Face the patrols on the lantern bridge or follow the western bank to a hidden ford.
+- 🗝️ **Explore 84 interiors.** Follow the gold diamonds into towers, workshops and homes. Climb to the battlements or find a passage under the rear gallery.
 - ⚔️ **Read your opponent.** Slip behind a sentry, parry a lunge or roll clear of a boss as it enters its second phase.
 - 🧭 **Leave the main road.** Discover eleven checkpoint flames, find seven relics and awaken four shrines for a protective blessing.
 - 🔥 **Risk your ash.** Spend it at a flame or carry it into battle. If you fall, you have one life to reclaim it.
 - 🌙 **See the valley at dawn.** Switch the light, fly a free camera or take an 85-second tour of the world.
 
 <table>
+<tr>
+<td width="50%"><img width="100%" src="assets/belfry.jpg" alt="Nera beneath the pipe organ and rose window of the East Belfry"><p align="center"><sub>East Belfry · Nera of the Empty Choir</sub></p></td>
+<td width="50%"><img width="100%" src="assets/high-walk.jpg" alt="An elevated walkway lit by lanterns that joins the castle towers"><p align="center"><sub>The High Walk · A route around the keep</sub></p></td>
+</tr>
 <tr>
 <td width="50%"><img width="100%" src="assets/gameplay.gif" alt="In-game footage of the knight walking toward the keep and the windmills"><p align="center"><sub>From the moor to Ember Rise</sub></p></td>
 <td width="50%"><img width="100%" src="assets/knight.jpg" alt="Close view of the knight in a half-open engraved helm"><p align="center"><sub>Inspect the knight with I</sub></p></td>
@@ -44,13 +49,34 @@
 
 [Open the game](https://vigil-of-ash.brawlverse-rooms.workers.dev/) in a hardware-accelerated browser with WebGL 2 and floating-point render targets. To play without a connection, [download the ZIP](https://github.com/JayDev-27/vigil-of-ash/releases/latest/download/Vigil-of-Ash.zip), extract it and open **Vigil of Ash.html** in Chrome or Edge.
 
-The [opening sequence](assets/intro.jpg) uses footage captured inside the game. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input.
+The [opening sequence](assets/intro.jpg) uses footage captured inside the game. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input. **Esc → Sound** toggles music and effects together.
+
+**Bells of the High Walk** is an original instrumental generated with [Google Flow Music](https://www.flowmusic.app/). The game fades between the approach, duel and aftermath sections. Footsteps, wind, bells and spell effects play over the score.
 
 Start with **WASD** to move, drag to look, and follow the lanterns north. Press **E** at the gate. Use **Q** to lock on, **J** to strike, **Space** to dodge and **R** to heal. Press **N** to open the map or **T** to recall your objective.
 
 ### Beyond the gate
 
-The valley spans 212 × 316 world units. You can wade through the moat, cross the mountain passes or circle the castle before going inside. The court, nave, bridge, ford and outer roads are playable. Shuttered homes, the high towers and offshore ships are scenery.
+The valley spans 212 × 316 world units. You can wade through the moat, cross the mountain passes or circle the castle before going inside. The main gate and western ford both lead to the court. To reach the nave through the court, defeat its Bell Warden. Offshore ships and roof ornaments remain scenery.
+
+### The High Walk
+
+The 84 entrances lead to 43 rooms in and around the keep, 22 village houses, 13 watchtowers and six valley buildings. These include the lighthouse, Redspire Bell Chamber, two mills and two abbey towers. The game loads one interior at a time. Each uses a shared two-flight plan, with different dimensions, furnishings and lighting. Look for the brass gears in the mills and the moving planets above the observatories.
+
+1. Stand near a gold diamond door and press **E**. Inside, use **N** for the [floor plan](assets/floor-plan.jpg). Select **World map** to see the valley.
+2. Search the side alcove for a journal. At the back of the ground floor, pull the loose sconce to slide a panel aside. Follow the tunnel to a neighbouring building.
+3. Take both flights to the coffer. The 20 towers along the outer wall also have upper doors. Follow the lanterns around the north curtain to reach the opposite wing.
+
+| Optional guardian | Where to find them |
+| --- | --- |
+| Edris, the Brass Bailiff | West Gate Tower, left of the portcullis as you approach |
+| Nera of the Empty Choir | East Belfry, on the eastern battlements |
+| Rusk, Lord of Cinders | Ember Mill, north of the Ember Rise flame |
+| Veyra, Lantern of Tides | Salt Strand Light, at the southern shore |
+| Orison, the Sunless | The High Lantern, at the far end of the nave |
+| Soryn, Keeper of the Meridian | Frostwake, in the open snowfield |
+
+### Roads and shrines
 
 | Direction | The inner road | Beyond the hills |
 | --- | --- | --- |
@@ -76,7 +102,7 @@ Use **E** at each outer shrine for 80 ash and a full focus bar. The fourth grant
 
 On the north-up [map](assets/map.jpg), select open ground to place a waypoint. Follow the gold bearing on the compass. Arriving clears the mark. Select a gold flame to travel. Approaching an outer flame unlocks travel, while resting or travelling binds your checkpoint, restores resources and revives ordinary enemies.
 
-The browser saves your discoveries, checkpoint, upgrades, waypoint, boss victories and ash locally. Reloading resumes from your checkpoint. The hosted game and the offline file use separate browser storage. Moving the file or switching browsers can start a fresh save.
+The browser saves discoveries, opened passages, coffers, journals, checkpoints, upgrades, waypoints, boss victories and ash locally. Your grave remembers the room and level where you fell. Reloading resumes from your checkpoint. The hosted game and the offline file use separate browser storage. Moving the file or switching browsers can start a fresh save.
 
 ## Controls
 
@@ -140,7 +166,8 @@ The live game uses Cloudflare Workers Static Assets. Only the contents of `dist/
 
 - [Terrain](src/land.js), [roads](src/paths.js) and the [map](src/chart.js) share world coordinates. The [frontier](src/frontier.js) adds the four shrines and their moving landmarks.
 - [The renderer](src/render.js) combines a reflected camera, directional shadow maps, screen-space shading, HDR bloom and low fog. Castle roofs, window tracery and masonry are built in [the grounds](src/grounds.js).
-- [The knight](src/knight.js) combines articulated parts, procedural poses, deforming cloth and a modified head scan. [Combat](src/combat.js) tracks stamina, guard timing, boss phases and checkpoint state. [Web Audio](src/sound.js) synthesizes sound in the browser.
+- [The knight](src/knight.js) combines articulated parts, procedural poses, deforming cloth and a modified head scan. [Combat](src/combat.js) tracks stamina, guard timing, boss phases and checkpoint state. [Web Audio](src/sound.js) mixes synthesized effects with [the adaptive score](src/score.js).
+- [Rooms](src/rooms.js) owns the floor heights, doorway links and landing transitions. [Interiors](src/interior.js) builds the active room and releases its geometry on exit. [Thresholds](src/thresholds.js) places the exterior doors and battlements.
 
 <details>
 <summary><b>Measure reachable ground and check every route</b></summary>
@@ -149,19 +176,22 @@ Once the knight appears on the Vite development site, run this in the browser co
 
 ```js
 (await import('/scripts/inspect-world.mjs')).inspectWorld()
+;(await import('/scripts/inspect-rooms.mjs')).inspectRooms()
 ```
 
-This runs a separate campaign with combat disabled and the gates open. The controller walks 30 routes in both directions against the generated obstacles. A flood fill on a 0.25-unit grid estimates horizontal area reachable with the knight’s collision radius. It checks that all 46 destinations, including enemies, relics, shrines and the altar, can be approached.
+This runs a separate campaign with combat disabled and the gates open. The controller walks 30 routes in both directions against the generated obstacles. A flood fill on a 0.25-unit grid estimates horizontal area reachable with the knight’s collision radius. It checks approaches to all 130 destinations, including the 84 new entrances. The second check visits every interior, climbs and descends both stairs, reads each journal, opens each coffer, takes every hidden passage and tests both sides of the 20 battlement doors. Interior floors are counted separately from the ground area below.
 
 | World bounds | Connected ground |
 | --- | ---: |
 | 92 × 178 | ≈ 11,196 square units |
 | 144 × 228 | ≈ 28,161 square units |
-| 212 × 316 | ≈ 61,782 square units |
+| 212 × 316 | ≈ 61,059 square units |
 
 </details>
 
 ## Credits and references
+
+Built with Codex. The original score *Bells of the High Walk* was generated in Google Flow Music and arranged for exploration, combat and victory.
 
 The [Bandai Namco exploration guide](https://en.bandainamcoent.eu/elden-ring/news/elden-ring-enter-the-lands-between-101-trailer) and [Limgrave map](https://eldenringinteractivemap.com/regions/limgrave/) informed the branching roads, long views between landmarks and travel between discovered checkpoints. The Hollow See has its own geography, architecture and characters.
 

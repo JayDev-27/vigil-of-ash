@@ -4,6 +4,7 @@ import { bounds, flames, wildRoads, shrines } from '../src/paths.js'
 import { outside, blocked } from '../src/land.js'
 import { Campaign, angle, distance } from '../src/combat.js'
 import { obs, seals } from '../src/world.js'
+import { rooms } from '../src/rooms.js'
 import { relics } from '../src/relics.js'
 
 export function inspectWorld() {
@@ -51,6 +52,7 @@ export function inspectWorld() {
   const g = new Campaign()
   const checks = [
     ...flames,
+    ...rooms,
     ...relics,
     ...shrines,
     ...seals.map(([x, z]) => ({ x, z, name: 'Seal' })),
@@ -64,6 +66,9 @@ export function inspectWorld() {
         if (grid[j * w + i] === 2 && Math.hypot(east(i) - x, south(j) - z) < 1.97) accessible = true
       }
     if (!accessible) throw new Error('Unreachable destination ' + (name || [x, z]))
+  }
+  for (const r of rooms) {
+    if (grid[index(r.x, r.z)] !== 2) throw Error('Blocked door ' + r.name)
   }
   const routes = [
     ...wildRoads,

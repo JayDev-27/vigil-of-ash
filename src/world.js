@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { settleTowers, entrances } from './thresholds.js'
 import { Batch, group, lathe, grid, clamp, rnd, pick, cos, sin, tau, pi, abs, sqrt } from './mesh.js'
 import { cloth, rose, glass } from './ornament.js'
 import { seraph, garden } from './wild.js'
@@ -393,17 +394,14 @@ export function world({ M, scene, U, cam }) {
       for (let side of [-1, 1]) spire(1.67 * side, ht - 2.51, 1, 0.51, 6)
     }
   }
-  // Broken silhouettes of hilltop settlements beyond the forest.
+  // Preserve the skyline count and the seeded terrain generation.
+  const watchHeights = []
   for (let i = 0; i < 55; i++) {
     const a = rnd(0, tau),
       r = rnd(0.95, 1.12),
       h = rnd(11, 27)
     if (i % 5 > 1 || sin(a) > 0.73) continue
-    const d = r / Math.max(abs(cos(a)) / 134, abs(sin(a)) / 185)
-    b.at(cos(a) * d, -4, sin(a) * d)
-    b.cyl(W, midtone, 0, h * 0.5, 0, 3.35, 4.1, h, 8)
-    spire(0, h, 0, 3.6, 12 + sin(i * 6.7) * 6)
-    for (let sign of [-1, 1]) spire(sign * 2.89, h - 3, 1, 0.84, 7 + 1.92 * cos(i))
+    watchHeights.push(h)
   }
   flush(false)
   // Raised paths and fractured flagstones
@@ -536,6 +534,8 @@ export function world({ M, scene, U, cam }) {
   garden(inner, M, obs)
   const outer = grounds({ scene, M, U, obs, banner, cam })
   flush()
+  settleTowers(scene, M, obs, watchHeights)
+  entrances(scene, M, obs)
   const torches = lights.splice(12)
   const aqua = Array.from({ length: 6 }, (_, i) => [-69 + i * 5.98, 6.12, 31.6, 1])
   const allLights = [

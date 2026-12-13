@@ -60,3 +60,69 @@ export function treasures({ scene, M }, fx) {
     })
   }
 }
+
+// The crown hovers over the mosaic so the player can approach the altar
+// from any side without colliding with a new prop after Maelor falls.
+export function highAltar({ scene, M }, fx) {
+  const y = floor(-66, 0),
+    b = new Batch(),
+    root = group(scene, 0, y, -66),
+    rim = group(root, 0, 1.94, 0),
+    stars = group(root),
+    S = M.steel,
+    G = M.glass,
+    brass = 0xdba047,
+    gold = 0xffdfa1
+  for (const radius of [0.68, 0.77, 1.54, 1.65])
+    b.ring(S, brass, 0, 0.024, 0, radius, 0.023, [pi / 2, 0, 0], 64)
+  for (let i = 0; i < 24; i++) {
+    const a = (tau * i) / 24
+    b.at(0, 0, 0, a)
+    b.line(S, gold, [0, 0.039, 0.8], [0, 0.039, 1.51], 0.047, 0.006)
+    b.box(G, 0xeaa04c, 0, 0.04, 1.27, 0.059, 0.027, 0.14)
+  }
+  b.at()
+  b.finish(root, false)
+  for (let h of [0, 0.064, 0.16]) b.ring(S, gold, 0, h, 0, 0.56, 0.033, [pi / 2, 0, 0], 48)
+  for (let i = 0; i < 12; i++) {
+    const a = (tau * i) / 12,
+      h = i % 2 ? 0.47 : 0.735
+    b.at(0, 0, 0, a)
+    b.box(S, brass, 0, 0.086, 0.539, 0.294, 0.169, 0.045)
+    b.box(G, i % 2 ? 0xff8022 : 0xffdc79, 0, 0.1, 0.568, 0.061, 0.061, 0.04, [0, 0, pi * 0.25])
+    for (const side of [-1, 1]) {
+      b.line(S, gold, [side * 0.142, 0.17, 0.53], [0, h - 0.08, 0.63], 0.033, 0.02)
+      b.line(S, brass, [side * 0.118, 0.19, 0.533], [0, 0.255, 0.573], 0.025)
+    }
+    b.line(S, brass, [0, 0.198, 0.557], [0, h + 0.088, 0.683], 0.068, 0.002)
+    b.ball(G, 0xffc143, 0, h - 0.096, 0.654, 0.04, 0.071, 0.04)
+  }
+  b.at()
+  b.finish(rim, false)
+  for (let i = 0; i < 60; i++) {
+    let a = 2.4 * i,
+      r = 0.48 + 0.97 * sin(a * 53) ** 2
+    b.ball(
+      G,
+      0xffbd41,
+      r * sin(a),
+      0.1 + 2.78 * (i / 60) ** 2,
+      r * cos(a),
+      0.008 + (0.011 * (i % 4)) / 3,
+      0.035,
+      0.011,
+      null,
+      6,
+    )
+  }
+  b.finish(stars, false)
+  const halo = fx.glow(0, y + 1.76, -66, 0xffbe46, 1.45, 2.42, 2.67)
+  root.visible = halo.visible = false
+  return (t, visible) => {
+    root.visible = halo.visible = visible
+    rim.rotation.y = t * 0.54
+    rim.position.y = 1.96 + sin(t * 1.87) * 0.094
+    stars.rotation.y = t * 0.33
+    stars.position.y = 0.09 * sin(t * 2.25)
+  }
+}

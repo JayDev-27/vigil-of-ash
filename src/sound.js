@@ -1,3 +1,4 @@
+import { score } from './score.js'
 import { storage } from './storage.js'
 // Resonant bells, distant strings and filtered noise, synthesized on the first gesture.
 export function sound() {
@@ -5,6 +6,7 @@ export function sound() {
     bus,
     noise,
     ambience,
+    soundtrack,
     next = 0,
     step = 0
   let enabled = storage.getItem('vigil-sound') !== 'off'
@@ -12,6 +14,7 @@ export function sound() {
     if (!enabled) return
     if (ctx) {
       if (ctx.state === 'suspended') ctx.resume()
+      soundtrack?.resume()
       return
     }
     ctx = new AudioContext()
@@ -31,6 +34,11 @@ export function sound() {
     ambience.gain.value = 0.35
     wind.connect(filter).connect(ambience).connect(bus)
     wind.start()
+    try {
+      soundtrack = score(ctx, bus)
+    } catch {
+      /* Keep the synth available in restricted browsers. */
+    }
   }
   function tone(f, d, v, type = 'sine', end = f, delay = 0, attack = 0.009) {
     const now = ctx.currentTime + delay,
@@ -70,6 +78,11 @@ export function sound() {
   function play(key, wet) {
     if (!enabled || !ctx) return
     switch (key) {
+      case 'gate':
+        hiss(370, 1.7, 0.87)
+        tone(78, 1.28, 0.31, 'triangle', 37)
+        for (let i = 0; i < 6; i++) tone(180 + i * 7, 0.29, 0.126, 'triangle', 64, i * 0.177)
+        break
       case 'foot':
         hiss(wet ? 2800 : 911, 0.19, 0.24)
         tone(114, 0.104, 0.136, 'sine', 48)
@@ -109,6 +122,7 @@ export function sound() {
   function music(battle, paused) {
     if (!ctx || !enabled) return
     bus.gain.setTargetAtTime(paused ? 0.09 : 0.34, ctx.currentTime, 0.12)
+    if (soundtrack?.update(battle)) return
     if (ctx.currentTime < next || paused) return
     let i = step++ % 16,
       r = [73.42, 58.27, 65.41, 55][Math.floor(i / 4)]
@@ -136,7 +150,10 @@ export function sound() {
       enabled = !enabled
       storage.setItem('vigil-sound', enabled ? 'on' : 'off')
       if (enabled) start()
-      else ctx?.suspend()
+      else {
+        soundtrack?.stop()
+        ctx?.suspend()
+      }
     },
   }
 }

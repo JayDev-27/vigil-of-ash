@@ -1,10 +1,13 @@
+import { interior } from './interior.js'
+import { rooms, byId, BASE, WALK, heightAt, guardians } from './rooms.js'
+import { group } from './mesh.js'
 import { introduction } from './intro.js'
 import { flames, bounds } from './paths.js'
-import { chart, mapPoint } from './chart.js'
+import { chart, mapPoint, floorPlan } from './chart.js'
 import { dolly } from './tour.js'
 import { outside, blocked } from './land.js'
 import { storage } from './storage.js'
-import { treasures, relics } from './relics.js'
+import { treasures, relics, highAltar } from './relics.js'
 import { renderKit } from './render.js'
 import { world, obs, floor } from './world.js'
 import { knight } from './knight.js'
@@ -77,7 +80,9 @@ function changeLight() {
   }
 }
 await intro.stage(0.57, 'Raising the keep')
-const city = world(app)
+const landscape = group(scene)
+const city = world({ ...app, scene: landscape })
+const drawRoom = interior(app)
 await intro.stage(0.72, 'Casting shadows')
 app.bake()
 await intro.stage(0.81, 'Kindling the flames')
@@ -130,6 +135,22 @@ function onEvent(key, a, n) {
     camHeight = (a?.y || 0) + 2.46
     dead = false
     wound = 0
+    return
+  }
+  if (key === 'threshold') {
+    started = true
+    armFraction = 1
+    yaw = a.yaw
+    pitch = game.room ? 0.113 : -0.18
+    sideView = 0
+    camHeight = a.y + 2.46
+    audio.play('rest')
+    notice(
+      game.area,
+      game.room ? game.objective : game.walking ? 'Tower doors line the parapet' : 'The Hollow See',
+      1.95,
+    )
+    goalUntil = time + 6
     return
   }
   if (key === 'save') {
@@ -186,6 +207,24 @@ function onEvent(key, a, n) {
       burst(a.kind === 5 ? 0x98e6ff : a.kind ? 0xfa2710 : 0xffcb49, 39)
       kick = 0.15
       break
+    case 'secret':
+      audio.play('gate')
+      notice('Passage revealed', byId.get(game.room.link).name, 2.5)
+      break
+    case 'journal':
+      audio.play('heal')
+      burst(0x99dbdf, 37)
+      notice(
+        'A keeper’s journal',
+        '“Behind the cloth, a blue light marks the way to ' + byId.get(game.room.link).name + '.”',
+        4.1,
+      )
+      break
+    case 'cache':
+      audio.play('seal')
+      burst(0xffce67, 43)
+      notice('Coffer unsealed', n + ' ash  ·  Focus restored', 2.2)
+      break
     case 'shrine':
       audio.play('seal')
       burst(0xffdb84, 76)
@@ -212,13 +251,16 @@ function onEvent(key, a, n) {
       break
     case 'victory':
       burst(0xffce57, 85)
-      if (a.kind === 5) notice('Meridian restored', 'Soryn defeated  ·  300 ash', 4.1)
+      if (a.kind >= 6)
+        notice('Guardian fallen', names[a.kind] + '  ·  ' + guardians[a.kind - 6].ash + ' ash', 3)
+      else if (a.kind === 5) notice('Meridian restored', 'Soryn defeated  ·  300 ash', 4.1)
       else notice('Sovereign fallen', game.objective, 4.1)
       break
     case 'rage':
       burst(a.kind === 5 ? 0x68cdff : 0xf52610, 31)
       break
     case 'foot':
+      if (game.room || game.walking) break
       if (a.z < -90) fx.footprint(a)
       if (
         (outside(a.x, a.z) && a.y < 0.05) ||
@@ -246,7 +288,7 @@ function view(kind) {
     shadow = fx.blob(),
     trail = fx.trail(),
     aura = fx.glow(0, 0, 0, 0xff5520, 1.65, 1.9, 1.34)
-  let scale = [1, 0.997, 1.15, 1.67, 1.88, 1.62][kind]
+  let scale = [1, 0.997, 1.15, 1.67, 1.88, 1.62, 1.62, 1.51, 1.93, 1.67, 1.65][kind]
   if (kind === 0) model.root.scale.set(0.975, 1.155, 0.994)
   else model.root.scale.setScalar(scale)
   model.root.traverse((o) => {
@@ -260,9 +302,25 @@ function view(kind) {
 }
 player = view(0)
 actors = game.enemies.map((e) => view(e.kind))
+const guardianViews = new Map()
+function poseEnemies(dt) {
+  const foe = game.room ? game.enemies[0] : null
+  if (foe && !guardianViews.has(foe.kind)) guardianViews.set(foe.kind, view(foe.kind))
+  for (const [kind, model] of guardianViews) pose(kind === foe?.kind ? foe : { hidden: true }, model, dt)
+  game.roster.forEach((a, i) => pose(game.room || game.walking ? { hidden: true } : a, actors[i], dt))
+}
+function environment(t, dt, tour = false) {
+  const inside = game.room && !tour
+  landscape.visible = !inside
+  if (inside) drawRoom(t, dt, game)
+  else {
+    if (!tour) drawRoom(t, dt, game)
+    city.update(t, dt, game)
+  }
+}
 ghost = fx.glow(0, 0, 0, 0xffc257, 0.81, 2, 4.1)
 checkpoint = fx.glow(0, 3, -37.6, 0xfbc565, 1.24, 2.1, 3.4)
-altar = fx.glow(0, 3.1, -66, 0xffdb74, 2.1, 3.5, 4.4)
+altar = highAltar(app, fx)
 const beam = fx.glow(0, 0, 0, 0xffc45a, 1.8, 26, 3)
 const beacon = fx.glow(0, 0, 0, 0xffedab, 2.6, 2.6, 4)
 const screen = V()
@@ -290,7 +348,7 @@ function pose(actor, render, dt) {
   root.position.set(actor.x, actor.y, actor.z)
   root.rotation.y = actor.yaw
   model.pose(time, dt, actor)
-  shadow.position.set(actor.x, floor(actor.z, actor.x) + 0.064, actor.z)
+  shadow.position.set(actor.x, heightAt(game, actor) + 0.064, actor.z)
   let fast = ['cut', 'slash'].includes(actor.act)
   if ((actor.kind || actor.charged) && attack && !actor.hit) {
     aura.visible = true
@@ -325,14 +383,14 @@ function setCamera(dt) {
   const targetOffset = lock ? clamp(1.04 - distance(p, lock) * 0.143, 0.035, 0.84) : 0
   sideView = mix(sideView, targetOffset, 1 - Math.exp(-dt * 5))
   const orbit = yaw + sideView
-  const h = floor(p.z, p.x) + (p.crouch ? 2.1 : 2.46)
+  const h = heightAt(game, p) + (p.crouch ? 2.1 : 2.46)
   camHeight = mix(camHeight, h, 1 - Math.exp(-dt * 11))
-  const focus = V(p.x, camHeight + 0.06 * (p.y - floor(p.z, p.x)), p.z)
+  const focus = V(p.x, camHeight + 0.06 * (p.y - heightAt(game, p)), p.z)
   const shoulder = lock ? 0.72 : 0.55
   focus.x += cos(orbit) * shoulder
   focus.z -= sin(orbit) * shoulder
   let dir = V(sin(orbit) * cos(pitch), -sin(pitch), cos(orbit) * cos(pitch))
-  const dist = lock ? 5.15 : zoom
+  const dist = game.room ? min(zoom, lock ? 4.78 : 4.26) : lock ? 5.15 : zoom
   // Orbit on a sphere around the shoulders, shortened at walls and columns.
   // Begin the sweep at the knight, letting the over-shoulder offset grow
   // with the available space so it cannot push the lens through a side wall.
@@ -341,6 +399,52 @@ function setCamera(dt) {
   desired.y += 0.38 - zoom * 0.069 + 0.75 * max(0, -pitch)
   // A ridge can sit above the line between the two ends of the camera boom.
   // Sample that line at waist level so both the body and the target stay visible.
+  if (game.room || game.walking) {
+    const r = game.room
+    if (r) {
+      const y = heightAt(game, p)
+      // Keep the camera inside the open passage until the camera itself
+      // crosses the threshold, including when walking out into the hall.
+      const tunnel =
+        !p.level &&
+        game.s.passages[r.id] &&
+        (p.z < -r.d + 0.39 || (abs(p.x) < 1.22 && desired.z < -r.d + 0.58))
+      const alcove = !p.level && p.x * r.side < -r.cut + 0.5
+      if (tunnel) desired.x = clamp(desired.x, -1.19, 1.19)
+      else if (alcove) {
+        desired.x = r.side * clamp(desired.x * r.side, -r.w - r.bay + 0.58, r.w - 0.54)
+        if (desired.x * r.side < -r.w + 0.51) desired.z = clamp(desired.z, -r.span + 0.36, r.span - 0.36)
+        desired.y = min(BASE + r.lift - 0.72, desired.y)
+      } else desired.x = clamp(desired.x, -r.w + 0.52, r.w - 0.52)
+      desired.z = clamp(desired.z, tunnel ? -r.d - 10.43 : -r.d + 0.58, r.d - 0.61)
+      if (tunnel) desired.y = clamp(desired.y, BASE + 0.61, BASE + 2.69)
+      else {
+        desired.y = clamp(desired.y, y + 0.45, BASE + 2 * r.lift + (r.group === 'village' ? 2.54 : 4.69))
+        if (!p.level && desired.z < -r.run + 0.4) desired.y = min(desired.y, BASE + r.lift - 0.76)
+        if (p.level === 1 || p.level === 3) {
+          const rise = p.level === 1 ? 1 : -1
+          const front = cos(orbit) * rise
+          desired.y += front > 0.33 ? 0.31 : front < -0.33 ? 1.54 : 0
+        }
+      }
+    } else {
+      desired.y = max(WALK + 1.68, desired.y)
+      if (p.z > -76 && abs(desired.x) < 27.5) desired.x = Math.sign(p.x) * 27.5
+      if (p.z <= -76 && abs(desired.x) < 27.4) desired.z = min(desired.z, -76.63)
+    }
+    const dx = desired.x - p.x,
+      dz = desired.z - p.z
+    const flat = Math.max(0.1, dx * sin(orbit) + dz * cos(orbit))
+    const off = clamp(flat / dist, 0, 1)
+    const space = Math.min(1, flat / 1.73)
+    cam.position.set(mix(p.x, desired.x, space), desired.y, mix(p.z, desired.z, space))
+    const targetY = camHeight - (lock?.kind > 2 ? 0.61 : 0.83)
+    const wanted = Math.atan2(targetY - cam.position.y, flat)
+    const stair = game.room && (p.level === 1 || p.level === 3)
+    cam.rotation.set(mix(wanted, pitch, clamp((off - 0.35) * 1.51) * (stair ? 0.37 : 1)), orbit, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    return
+  }
   const intendedY = desired.y
   const waist = floor(p.z, p.x) + 0.64
   if (game.outdoors) {
@@ -439,9 +543,9 @@ function bars() {
     if (!m.hidden) m.style.left = 50 - k * 50 + '%'
   }
   const goals = game.targets
-  goals[2] = s.pin
-  $('bearing').hidden = !s.pin
-  if (s.pin) $('bearing').textContent = Math.ceil(distance(p, s.pin)) + ' m'
+  goals[2] = game.room || game.walking ? null : s.pin
+  $('bearing').hidden = !goals[2]
+  if (goals[2]) $('bearing').textContent = Math.ceil(distance(p, s.pin)) + ' m'
   document.querySelectorAll('#scale i').forEach((node, i) => {
     let a = goals[i]
     node.hidden = !a
@@ -531,7 +635,7 @@ function fly(dt, now) {
     $('photo').hidden = photo.elapsed > 3.5
     cam.updateMatrixWorld()
     const clock = time + photo.elapsed
-    city.update(clock, dt, game)
+    environment(clock, dt, true)
     fx.animate(clock, dt, game.s.lit, game.curses)
     app.draw(clock, 0, fade)
     return
@@ -557,10 +661,20 @@ function fly(dt, now) {
     cam.position.y += axis('KeyE', 'KeyQ') * speed
     cam.position.x = clamp(cam.position.x, bounds.west - 8, bounds.east + 8)
     cam.position.z = clamp(cam.position.z, bounds.north - 8, bounds.south + 8)
-    cam.position.y = clamp(cam.position.y, max(0.18, floor(cam.position.z, cam.position.x) + 0.16), 64)
+    if (game.room) {
+      const r = game.room
+      cam.position.y = clamp(
+        cam.position.y,
+        BASE + 0.19,
+        BASE + 2 * r.lift + (r.group === 'village' ? 2.75 : 4.94),
+      )
+      cam.position.x = clamp(cam.position.x, -r.w + 0.24, r.w - 0.24)
+      cam.position.z = clamp(cam.position.z, -r.d + 0.22, r.d - 0.22)
+    } else
+      cam.position.y = clamp(cam.position.y, max(0.18, floor(cam.position.z, cam.position.x) + 0.16), 64)
     $('photo').hidden = now > photoHint
   }
-  city.update(time, 0, game)
+  environment(time, 0)
   const close = photo.mode === 'knight'
   if (close) {
     photo.elapsed += dt
@@ -581,6 +695,7 @@ function press(action) {
   if (action === 'lock' && !game.lock && !game.nearest(yaw)) yaw = game.p.yaw
   game.input(action, yaw)
 }
+let localMap = false
 function openMap() {
   if (dead || photo) return
   if (paused === 'map') {
@@ -589,19 +704,27 @@ function openMap() {
   }
   panel('')
   paused = 'map'
+  localMap = !!game.room
   if (document.pointerLockElement) document.exitPointerLock()
   refreshMap()
   $('map').hidden = false
 }
 function refreshMap() {
-  chart($('chart'), game)
+  if (localMap) floorPlan($('chart'), game)
+  else chart($('chart'), game)
+  $('switchMap').hidden = !game.room
+  $('switchMap').textContent = localMap ? 'World map' : 'Floor plan'
   const select = $('travel')
   select.replaceChildren(new Option('Travel to a flame…', ''))
   for (const [i, f] of flames.entries()) if (game.s.visited[i]) select.add(new Option(f.name, String(i)))
-  $('clearPin').hidden = !game.s.pin
-  $('mapHint').textContent = game.s.pin
-    ? 'Waypoint  ·  ' + Math.ceil(distance(game.p, game.s.pin)) + ' m'
-    : 'Select a gold flame to travel or mark a waypoint'
+  $('clearPin').hidden = localMap || !game.s.pin
+  $('mapHint').textContent = localMap
+    ? game.objective
+    : game.s.pin?.door
+      ? byId.get(game.s.pin.door)?.name
+      : game.s.pin
+        ? 'Waypoint  ·  ' + Math.ceil(distance(game.room || game.p, game.s.pin)) + ' m'
+        : 'Select a gold flame to travel or mark a waypoint'
 }
 function travel(index) {
   if (!game.travel(index)) return
@@ -616,13 +739,22 @@ function mark(point) {
   onEvent('save')
   refreshMap()
 }
+$('switchMap').onclick = () => {
+  localMap = !localMap
+  refreshMap()
+}
 $('clearPin').onclick = () => mark(null)
 $('chart').onclick = (e) => {
+  if (localMap) return
   const point = mapPoint($('chart'), e)
   if (!point) return
   const i = flames.findIndex((f) => distance(point, f) < 5)
   if (i >= 0 && game.s.visited[i]) return travel(i)
   if (game.s.pin && distance(point, game.s.pin) < 5) return mark(null)
+  const door = rooms
+    .filter((r) => distance(point, r) < 3.35)
+    .sort((a, b) => distance(point, a) - distance(point, b))[0]
+  if (door) return mark({ x: door.x, z: door.z, door: door.id })
   // Move the waypoint to the nearest clear ground, even if a tree or wall was tapped.
   const clear = ({ x, z }) =>
     x >= bounds.west &&
@@ -663,7 +795,15 @@ function panel(mode) {
     mode === 'rest' ? 'Rest at the flame' : mode === 'end' ? 'The last vigil' : game.area
   const collected = relics.filter((r, i) => s.taken[i])
   const stats =
-    '<dl><dt>Outer shrines</dt><dd>' +
+    '<dl><dt>Interiors explored</dt><dd>' +
+    Object.keys(s.explored).length +
+    ' / ' +
+    rooms.length +
+    '</dd><dt>Hidden passages</dt><dd>' +
+    Object.keys(s.passages).length +
+    '</dd><dt>Guardians defeated</dt><dd>' +
+    Object.keys(s.vanquished).length +
+    ' / 5</dd><dt>Outer shrines</dt><dd>' +
     s.notes.filter(Boolean).length +
     ' / 4' +
     (s.notes.every(Boolean) ? ' · Dusk Ward' : '') +
@@ -714,7 +854,7 @@ function panel(mode) {
           '</section>'
         : '<section><h2>The two seals</h2><p class="em">' +
           game.objective +
-          '</p><p>Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
+          '</p><p>Press E at a gold diamond door. Climb both flights for a coffer, or search beneath the rear gallery for a loose sconce. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
           stats +
           '</section><section><h2>Controls</h2><dl>' +
           controls.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') +
@@ -1011,12 +1151,12 @@ function frame(now) {
   kick = max(0, kick - dt * 0.54)
   wound = max(0, wound - dt * 1.9)
   setCamera(dt)
-  city.update(time, dt, game)
+  environment(time, dt)
   loot(time, dt, s.taken)
   city.port.position.y = mix(city.port.position.y, s.won[0] ? 7.57 : 2.4, 1 - Math.exp(-dt * 1.3))
-  if (s.grave) ghost.position.set(s.grave.x, floor(s.grave.z, s.grave.x) + 0.65, s.grave.z)
-  ghost.visible = !!s.grave
-  beam.visible = beacon.visible = !!s.pin
+  if (game.graveHere) ghost.position.set(s.grave.x, heightAt(game, s.grave) + 0.65, s.grave.z)
+  ghost.visible = !!game.graveHere
+  beam.visible = beacon.visible = !!s.pin && !game.room && !game.walking
   if (s.pin) {
     const { x, z } = s.pin,
       y = floor(z, x)
@@ -1025,9 +1165,9 @@ function frame(now) {
     beam.material.opacity = clamp((distance(p, s.pin) - 2) / 14, 0.24, 0.84)
   }
   checkpoint.visible = s.won[0]
-  altar.visible = s.won[1]
+  altar(time, s.won[1] && !game.room && !game.walking)
   pose(game.p, player, dt)
-  enemies.forEach((a, i) => pose(a, actors[i], dt))
+  poseEnemies(dt)
   fx.animate(time, dt, s.lit, game.curses)
   bars()
   const fade = dead ? clamp((3.75 - p.t) * 1.31) : 1
@@ -1040,6 +1180,7 @@ function frame(now) {
 if (import.meta.env.DEV)
   Object.assign(window, {
     app,
+    rooms,
     game,
     city,
     player,

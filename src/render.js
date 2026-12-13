@@ -159,6 +159,15 @@ void main(){
    }
  }
  #endif
+ // Soften a stair rail or pier crossing the shoulder camera indoors.
+ if(wp.y>89. && sight.w>.5){
+   vec3 arm=sight.xyz-cameraPosition;
+   float f=dot(wp-cameraPosition,arm)/max(.01,dot(arm,arm));
+   if(f>0.&&f<.83){
+     float gap=length(wp-cameraPosition-arm*f);
+     if(gap<.93&&hash(floor(gl_FragCoord.xy))>smoothstep(.38,.93,gap))discard;
+   }
+ }
  vec3 base=vc;
  vec3 n=normalize(wn)*(gl_FrontFacing?1.:-1.);
  #ifdef PAINT
@@ -313,6 +322,17 @@ void main(){
  float scatter=pow(max(0.,dot(view,-l)),2.);
  diff+=vec3(.54,.416,.201)*(.22+scatter)*shadeK*(1.-.57*dusk);
  #endif
+ if(wp.y>89.){
+   float side=.5+.5*n.y;
+   diff=mix(vec3(.043,.036,.047),vec3(.17,.205,.287),side);
+   diff+=vec3(.18,.21,.32)*max(0.,dot(n,normalize(vec3(.28,.37,-.84))))*mix(.4,1.,night);
+   sunlight=vec3(.04,.053,.09);
+   #ifdef BRUSH
+    vec2 grainPos=vec2(wp.x+wp.z,wp.y-wp.z*.04);
+    float grainLine=sin(grainPos.y*127.+8.*cloudNoise(grainPos*vec2(1.7,20.)));
+    base*=.98+.124*grainLine+.062*sin(grainPos.y*295.);
+   #endif
+ }
  vec3 spec=sunlight*pow(max(dot(n,normalize(l+view)),0.),gloss)*2.;
  for(int i=0;i<12;i++){
    vec3 d=lamps[i]-wp;
@@ -368,6 +388,11 @@ void main(){
  c+=(spec+refl*(.52+.48*outdoors))*mix(vec3(.009+.11*fres),base,metal);
  c+=vec3(.16,.21,.26)*fres*.104;
  c*=.51+.49*smoothstep(-.04,.48,wp.y);
+ if(wp.y>89.){
+    float key=shadow(wp,nl);
+    c*=.78+.22*key;
+    c+=vec3(.12,.086,.048)*(1.-exp(-length(cameraPosition-wp)*.008));
+ }
  gl_FragColor=vec4(air(c,wp),1.);
 }`
 const waterFrag =
@@ -816,7 +841,7 @@ export async function renderKit(el, progress) {
     const mereVisible = (high || p.x < -20 || p.z > 15) && frustum.intersectsBox(mereWater)
     const atSpring = frustum.intersectsBox(springBounds) && (high || p.x < -38)
     const atSea = frustum.intersectsBox(seaBounds) && (high || p.z > 84)
-    if (courtVisible || lakeVisible || mereVisible || atSpring || atSea) {
+    if (p.y < 85 && (courtVisible || lakeVisible || mereVisible || atSpring || atSea)) {
       const d = cam.getWorldDirection(V())
       reflectCam.position.set(p.x, -p.y, p.z)
       d.y *= -1

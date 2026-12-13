@@ -1,3 +1,4 @@
+import { rooms } from './rooms.js'
 import { roadDistance } from './paths.js'
 import * as T from 'three'
 import { Batch, grid, lathe, rnd, pick, pi, tau, sin, cos, abs, clamp, min, max, mix } from './mesh.js'
@@ -46,6 +47,17 @@ export function highlands(land, scene, M, obs) {
   }
   horizon.finish(scene, false, 54)
   function crag(x, y, z, w, h) {
+    // Keep the silhouette rocks out of the entrance and camera corridors.
+    // Preserve the procedural stream used to place the rest of the valley.
+    if (
+      w > 0.29 &&
+      rooms.some(
+        (r) => Math.hypot(x - r.dx - sin(r.yaw) * 1.65, z - r.dz - cos(r.yaw) * 1.65) < w * 1.32 + 2.93,
+      )
+    ) {
+      w *= 0.12
+      h *= 0.08
+    }
     const n = 8
     const a = Array.from({ length: n }, () => rnd(0.72, 1.23))
     let shear = rnd(-0.39, 0.36)

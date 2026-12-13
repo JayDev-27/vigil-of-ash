@@ -10,7 +10,7 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){return .53*noise(p)+.264*noise(p*2.14)+.136*noise(p*4.62)+.07*noise(p*9.51);}
 `
-const fire =
+export const fire =
   `
 varying vec2 v;
 uniform float time,blue;

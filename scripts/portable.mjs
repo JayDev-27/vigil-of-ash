@@ -12,6 +12,7 @@ const dataURL = (file) =>
     '.svg': 'image/svg+xml',
     '.jpg': 'image/jpeg',
     '.woff2': 'font/woff2',
+    '.mp3': 'audio/mpeg',
     '.mp4': 'video/mp4',
     '.bin': 'application/octet-stream',
     '.hdr': 'application/octet-stream',
@@ -19,6 +20,7 @@ const dataURL = (file) =>
   ';base64,' +
   fs.readFileSync(path.join(root, file)).toString('base64')
 const images = Object.fromEntries(assets.map((file) => ['./art/' + file, dataURL('art/' + file)]))
+images['./music/high-walk.mp3'] = dataURL('music/high-walk.mp3')
 html = html
   .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_, src) => {
     const bundle = read(src).replaceAll('</script', '<\\/script')

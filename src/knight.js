@@ -1,3 +1,4 @@
+import { guardians } from './rooms.js'
 import * as T from 'three'
 import { Batch, grid, lathe, rnd, group, pi, tau, clamp, abs, sin, cos, mix, max } from './mesh.js'
 import { cloth } from './ornament.js'
@@ -7,11 +8,12 @@ export function knight(parent, M, kind = 0) {
     hips = group(root, 0, 0.978, 0),
     body = group(hips),
     head = group(body, 0, 0.717, 0)
+  const guardian = guardians[kind - 6]
   const boss = kind > 2,
     regent = kind === 4
-  const steel = [0x9b9eab, 0x55545e, 0x73777b, 0x797477, 0xa88a62, 0x86adc9][kind],
+  const steel = guardian?.steel ?? [0x9b9eab, 0x55545e, 0x73777b, 0x797477, 0xa88a62, 0x86adc9][kind],
     edge = kind === 0 ? 0xe7e1cb : 0xbfb7a1,
-    gold = kind === 5 ? 0xdbefff : kind === 1 ? 0xa88550 : 0xb4945f,
+    gold = guardian?.trim ?? (kind === 5 ? 0xdbefff : kind === 1 ? 0xa88550 : 0xb4945f),
     iron = 0x444452,
     ink = 0x151720,
     hide = 0x3d2922,
@@ -530,6 +532,43 @@ export function knight(parent, M, kind = 0) {
       if (!(i % 2)) b.ball(M.glass, 0x7fdfff, 0.42 * sin(a), 0.12 + 0.42 * cos(a), 0.241, 0.016)
     }
   }
+  if (guardian) {
+    const flame = guardian.sigil
+    const count = [5, 9, 13, 6, 11][kind - 6]
+    for (let i = 0; i < count; i++) {
+      const a = (i / (count - 1) - 0.5) * pi * 1.19
+      const h = (kind === 6 ? 0.38 : kind === 9 ? 0.46 : 0.63) + 0.166 * cos(i * pi)
+      b.line(
+        S,
+        gold,
+        [sin(a) * 0.17, 0.092 + 0.17 * cos(a), 0.106],
+        [h * sin(a), 0.13 + h * cos(a), 0.197],
+        kind === 6 ? 0.076 : 0.041,
+        0.003,
+        6,
+      )
+      b.ball(M.glass, flame, 0.3 * sin(a), 0.132 + 0.3 * cos(a), 0.193, 0.024)
+    }
+    if (kind === 8 || kind === 10 || kind === 7) {
+      b.ring(S, gold, 0, 0.125, 0.205, 0.421, 0.017)
+      b.ring(M.glass, flame, 0, 0.125, 0.2, 0.388, 0.007)
+    }
+    if (kind === 6 || kind === 9)
+      for (const d of [-1, 1])
+        b.tube(
+          S,
+          steel,
+          [
+            [d * 0.112, 0.04, 0.12],
+            [d * 0.38, 0.09, 0.129],
+            [d * 0.41, 0.392, 0.12],
+            [d * 0.31, 0.51, 0.131],
+          ],
+          0.058,
+          12,
+          8,
+        )
+  }
   b.finish(head)
   const joints = []
   for (let d of [-1, 1]) {
@@ -847,7 +886,9 @@ export function knight(parent, M, kind = 0) {
   if (!cloths.has(kind))
     cloths.set(
       kind,
-      M.paint(cloth(['#951529', '#29303b', '#213c44', '#381927', '#560d28', '#174366'][kind])),
+      M.paint(
+        cloth(guardian?.cloth ?? ['#951529', '#29303b', '#213c44', '#381927', '#560d28', '#174366'][kind]),
+      ),
     )
   const capeGeo = grid(36, 32, (u, v) => [u, v, 0]),
     cape = new T.Mesh(capeGeo, cloths.get(kind))

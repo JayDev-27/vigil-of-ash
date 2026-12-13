@@ -247,7 +247,7 @@ export function grounds({ scene, M, obs, banner, cam }) {
       windowSlot(7.01, 0, 0.49, 2.21, j % 2 === 1)
     }
     b.at()
-    if (d > 0) banner(14.01, 1.92, 14.55, 1.71, 0, pennant)
+    if (d > 0) banner(14.01, 4.19, 14.55, 1.71, 0, pennant)
   }
   b.add(dial, 0xffffff, new T.PlaneGeometry(2.31, 2.31), 0, 11.69, 14.06)
   needle(0, 14, 13, 0.83, 4.64)
@@ -501,7 +501,7 @@ export function grounds({ scene, M, obs, banner, cam }) {
     for (let [x, z, k] of [
       [d * 6.21, 61.38, 1],
       [d * 6.98, 50.12, 0.56],
-      [d * 8, 22.14, 0.63],
+      [d * 5.62, 22.14, 0.63],
     ]) {
       const y = floor(z, x)
       b.at(x, y, z)

@@ -19,3 +19,5 @@ Cinzel SemiBold and Lora Italic from Google Fonts
 SIL Open Font License 1.1. See title/Cinzel-LICENSE.txt and title/Lora-LICENSE.txt.
 https://github.com/google/fonts/tree/main/ofl/cinzel
 https://github.com/google/fonts/tree/main/ofl/lora
+
+Bells of the High Walk • Original game score generated with Google Flow Music.

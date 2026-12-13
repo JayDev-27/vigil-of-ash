@@ -1,7 +1,8 @@
+import { houseDoor } from './rooms.js'
 import { Batch, cos, sin, rnd, pick, pi, lathe, grid } from './mesh.js'
 import { floor } from './land.js'
 
-// The shuttered houses of the watch, with steep slate gables. Each facade
+// The houses of the watch, with steep slate gables. Each facade
 // uses local coordinates, including the volumes used for movement and camera.
 export function hamlet(parent, M, glass, obs) {
   const b = new Batch(),
@@ -16,7 +17,9 @@ export function hamlet(parent, M, glass, obs) {
     b.box(T, wood, x, y, z + 0.17, w, 0.087, 0.056)
     b.box(R, mortar, x, y - h / 2, z + 0.11, w + 0.43, 0.13, 0.48)
   }
+  let home = 0
   function house(x, z, a, k) {
+    houseDoor(home++, x, z, a, k)
     const y = floor(z, x)
     b.at(x, y, z, a, k)
     const c = pick([0xa49e93, 0xb7a586, 0xa39d82])

@@ -716,6 +716,7 @@ dt {
   text-align: center;
 }
 #travel,
+#switchMap,
 #clearPin,
 #leaveMap {
   border-block: 1px solid #bda66d61;
@@ -743,5 +744,20 @@ dt {
   #choices {
     margin-top: 17px;
     padding-top: 15px;
+  }
+}
+
+@media (max-width: 620px) {
+  #mapTools {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #mapTools > * {
+    font-size: 12px;
+    max-width: 37vw;
+  }
+  #mapHint {
+    max-width: 94vw;
   }
 }
