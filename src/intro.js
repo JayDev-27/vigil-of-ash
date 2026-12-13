@@ -1,11 +1,12 @@
+import { coarse, fullscreen } from './mobile.js'
 // The scene can finish before the reel does. Only an explicit "Watch intro"
 // keeps the player on this screen, and decoding video is always optional.
 const chapters = [
-  [0, 'Cinder Moor', 'The western shallows lead to a second way through the castle walls.'],
-  [5.33, 'Ember Rise', 'Discover a flame to travel to it. Rest there to return after death.'],
-  [8.54, 'Frostwake', 'Guard just before a blow lands, then strike to riposte.'],
-  [12.45, 'Vallis Mere', 'Awaken the four outer shrines to earn the protection of the Dusk Ward.'],
-  [15.46, 'The Ash Knight', 'A sprinting strike closes the distance. A jumping attack breaks a guard.'],
+  [0, 'Cinder Moor', 'Cross the lantern bridge or slip through the western shallows.'],
+  [3.7, 'The Hollow See', 'Light a flame to unlock fast travel across the valley.'],
+  [8.37, 'Salt Strand', 'Search the captain’s journal for a way below deck.'],
+  [11.57, 'Isle of Glass', 'Follow the blue lanterns to the gates of Prism Citadel.'],
+  [14.57, 'Prism Citadel', 'Time your guard against a blow, then strike to riposte.'],
 ]
 export function introduction($, enter) {
   const cover = $('loading'),
@@ -24,7 +25,8 @@ export function introduction($, enter) {
     previous = index
     const [, name, tip] = chapters[index]
     $('location').textContent = name
-    $('tip').textContent = tip
+    $('tip').textContent =
+      coarse() && index === 0 ? 'Drag the left stick to move. Swipe the scene to look around.' : tip
     ;[...$('shots').children].forEach((mark, i) => mark.classList.toggle('current', i === index))
     if (!reduced)
       for (const el of [$('tip'), $('location')])
@@ -49,6 +51,12 @@ export function introduction($, enter) {
       's'
     $('cinders').append(ember)
   }
+  const wide = $('wide')
+  wide.hidden = !coarse() || !document.fullscreenEnabled
+  wide.onclick = fullscreen
+  document.addEventListener('fullscreenchange', () => {
+    wide.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+  })
   film.ontimeupdate = chapter
   chapter()
   function schedule() {
@@ -113,7 +121,7 @@ export function introduction($, enter) {
       failed = false
     }
     watching = true
-    film.currentTime = 0
+    if (replay || film.ended) film.currentTime = 0
     play()
     button()
     action.focus({ preventScroll: true })
@@ -133,7 +141,11 @@ export function introduction($, enter) {
     (e) => {
       if (cover.hidden || e.metaKey || e.ctrlKey) return
       e.stopPropagation()
-      if (e.code === 'Tab' || (document.activeElement === action && e.code === 'Enter')) return
+      if (
+        e.code === 'Tab' ||
+        ((document.activeElement === action || document.activeElement === wide) && e.code === 'Enter')
+      )
+        return
       if (['Space', 'Escape', 'Enter', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
         e.preventDefault()
         if (!e.repeat) leave()
@@ -145,6 +157,7 @@ export function introduction($, enter) {
     const percent = Math.round(100 * n)
     $('stage').textContent = stage
     $('amount').textContent = percent + '%'
+    cover.style.setProperty('--progress', percent)
     $('gauge').style.setProperty('--done', percent + '%')
     $('gauge').setAttribute('aria-valuenow', percent)
   }

@@ -16,73 +16,120 @@
     <link rel="stylesheet" href="./src/game.css" />
   </head>
   <body>
-    <canvas id="game" aria-label="Vigil of Ash, playable third-person fantasy RPG"></canvas>
-    <div id="hud">
-      <section class="vitals">
-        <div class="bars">
-          <div><i id="hp"></i></div>
-          <div><i id="fp"></i></div>
-          <div><i id="sp"></i></div>
-        </div>
-        <img src="./sigil.svg" alt="" />
-      </section>
-      <div id="compass" title="Map · N" aria-label="Open map" role="button" tabindex="0">
-        <div id="scale"></div>
-        <span id="bearing" hidden></span>
-        <b></b>
-      </div>
-      <button id="menu" aria-label="Open menu" title="Menu · Esc"><span></span></button>
-      <div class="flask">
-        <button aria-label="Use flask" id="flask">
-          <img src="./flask.svg" alt="" /><strong id="flasks">4</strong>
-        </button>
-        <div><kbd>R</kbd> Ember Flask</div>
-      </div>
-      <div class="currency"><img src="./ash.svg" alt="Ash" /><span id="ash">0</span></div>
-      <div id="boss" hidden>
-        <div id="bossName"></div>
-        <div class="bossbar"><i id="bhp"></i></div>
-      </div>
-      <div id="prompt" hidden></div>
-      <div id="objective"></div>
-      <div id="notice"><strong></strong><small></small></div>
-      <div id="labels"></div>
-      <div id="reticle" hidden></div>
-      <div id="touch">
-        <div id="stick"><i></i></div>
-        <div class="touchBtns">
-          <button data-key="lock">Lock</button><button data-key="use">Use</button
-          ><button data-key="guard">Guard</button><button data-key="art">Art</button
-          ><button data-key="heavy">Heavy</button><button data-key="roll">Roll</button
-          ><button data-key="jump">Jump</button><button data-key="crouch" id="crouch">Sneak</button
-          ><button data-key="attack">Strike</button>
-        </div>
-      </div>
-    </div>
-    <div id="photo" hidden>
-      WASD to fly　·　Drag to look　·　E / Q to rise and descend　·　Shift to accelerate　·　V to return
-    </div>
-    <div id="map" hidden>
-      <canvas id="chart" width="1440" height="1200" aria-label="Map of the Hollow See"></canvas>
-      <div id="mapHint"></div>
-      <div id="mapTools">
-        <select id="travel" aria-label="Travel to a discovered flame"></select>
-        <button id="switchMap" hidden>World map</button>
-        <button id="clearPin" hidden>Clear mark</button>
-        <button id="leaveMap">Return　·　N</button>
-      </div>
-    </div>
-    <div id="panel" hidden>
-      <div class="scroll">
-        <header>
-          <img src="./sigil.svg" alt="" />
-          <div>
-            <h1>Vigil of Ash</h1>
-            <p id="chapter">Court of the Veil</p>
+    <div id="playfield">
+      <canvas id="game" aria-label="Vigil of Ash, playable third-person fantasy RPG"></canvas>
+      <div id="hud">
+        <section class="vitals">
+          <div class="bars">
+            <div><i id="hp"></i></div>
+            <div><i id="fp"></i></div>
+            <div><i id="sp"></i></div>
           </div>
-        </header>
-        <div id="content"></div>
-        <div id="choices"></div>
+          <img src="./sigil.svg" alt="" />
+        </section>
+        <div id="compass" title="Map · N" aria-label="Open map" role="button" tabindex="0">
+          <div id="scale"></div>
+          <span id="bearing" hidden></span>
+          <b></b>
+        </div>
+        <button id="menu" aria-label="Open menu" title="Menu · Esc"><span></span></button>
+        <div class="flask">
+          <button aria-label="Use flask" id="flask">
+            <img src="./flask.svg" alt="" /><strong id="flasks">4</strong>
+          </button>
+          <div><kbd>R</kbd> Ember Flask</div>
+        </div>
+        <div class="currency"><img src="./ash.svg" alt="Ash" /><span id="ash">0</span></div>
+        <div id="boss" hidden>
+          <div id="bossName"></div>
+          <div class="bossbar"><i id="bhp"></i></div>
+        </div>
+        <div id="prompt" hidden></div>
+        <div id="objective"></div>
+        <div id="notice"><strong></strong><small></small></div>
+        <div id="labels"></div>
+        <div id="reticle" hidden></div>
+        <div id="touch">
+          <div id="moveZone" aria-label="Drag to move">
+            <div id="stick"><i></i></div>
+          </div>
+          <div class="touchBtns">
+            <button data-key="lock">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4 10V5h5m6 0h5v5m0 4v5h-5m-6 0H4v-5 M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 11v2"
+                /></svg
+              ><span>Lock</span>
+            </button>
+            <button data-key="use">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 21 12 12 22 3 12Z M12 8v8m-4-4h8" /></svg
+              ><span>Use</span>
+            </button>
+            <button data-key="guard">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2Q9 5 4 5v6q0 6 8 11 8-5 8-11V5q-5 0-8-3Z M12 3v18M5 9h14" /></svg
+              ><span>Guard</span>
+            </button>
+            <button data-key="art">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 1 14 9 22 12 14 15 12 23 10 15 2 12 10 9Z M4 4l2 2m12 0 2-2M4 20l2-2m12 0 2 2"
+                /></svg
+              ><span>Art</span>
+            </button>
+            <button data-key="heavy">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 2l5 2 10 12-2 2L4 7Z M13 20l7-7m-3 4 5 5M15 5l6 3-1 6" /></svg
+              ><span>Heavy</span>
+            </button>
+            <button data-key="roll">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 14a8 8 0 1 1 8 6H3m-1-4h9a4 4 0 1 0-4-4M1 8h3m-2 4h2" /></svg
+              ><span>Roll</span>
+            </button>
+            <button data-key="jump">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l8-9 8 9m-8-9v14M6 21h12" /></svg
+              ><span>Jump</span>
+            </button>
+            <button data-key="crouch" id="crouch">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q12 1 22 12 12 23 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 21 21 3" /></svg
+              ><span>Sneak</span>
+            </button>
+            <button data-key="attack">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 2l-1 6-11 10-3-3L16 4Z M4 12l8 8m-5-3-4 4M2 20l2 2" /></svg
+              ><span>Strike</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="photo" hidden>
+        WASD to fly　·　Drag to look　·　E / Q to rise and descend　·　Shift to accelerate　·　V to return
+      </div>
+      <div id="map" hidden>
+        <canvas id="chart" width="1440" height="1200" aria-label="Map of the Hollow See"></canvas>
+        <div id="mapHint"></div>
+        <div id="mapTools">
+          <select id="travel" aria-label="Travel to a discovered flame"></select>
+          <button id="switchMap" hidden>World map</button>
+          <button id="clearPin" hidden>Clear mark</button>
+          <button id="leaveMap">Return　·　N</button>
+        </div>
+      </div>
+      <div id="panel" hidden>
+        <div class="scroll">
+          <header>
+            <img src="./sigil.svg" alt="" />
+            <div>
+              <h1>Vigil of Ash</h1>
+              <p id="chapter">Court of the Veil</p>
+            </div>
+          </header>
+          <div id="content"></div>
+          <div id="choices"></div>
+        </div>
       </div>
     </div>
     <section id="loading" aria-label="Entering the Hollow See">
@@ -96,9 +143,19 @@
         aria-hidden="true"
       ></video>
       <div class="veil"></div>
+      <div class="turn-phone">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="3" width="14" height="26" rx="3" />
+          <path d="M13 25h6" /></svg
+        >Rotate for landscape play
+      </div>
       <div id="cinders" aria-hidden="true"></div>
       <div class="title-art">
-        <div class="halo"><img src="./title/crest.svg" alt="" /></div>
+        <div class="halo">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="57" pathLength="100" /></svg
+          ><img src="./title/crest.svg" alt="" />
+        </div>
         <h1>Vigil <em>of</em> Ash</h1>
         <div class="subtitle">The Hollow See</div>
       </div>
@@ -113,7 +170,9 @@
         <div class="status" role="status">
           <span id="stage">Calling the watch</span><span id="amount">0%</span>
         </div>
-        <button id="watch">Watch intro</button>
+        <div class="intro-actions">
+          <button id="watch">Watch intro</button><button id="wide" hidden>Fullscreen</button>
+        </div>
       </footer>
     </section>
     <script type="module" src="./src/main.js"></script>

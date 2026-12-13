@@ -1,3 +1,4 @@
+import { localPoint } from './mobile.js'
 import { directions, opening } from './architecture.js'
 import { rooms, byId } from './rooms.js'
 import { bounds, flames, wildRoads, shrines } from './paths.js'
@@ -40,9 +41,9 @@ function relief() {
   return sheet
 }
 export function mapPoint(canvas, event) {
-  const { left, top, width, height } = canvas.getBoundingClientRect()
-  const x = ((event.clientX - left) / width - 0.5) * 420,
-    z = ((event.clientY - top) / height - 0.5) * 350
+  const [u, v] = localPoint(canvas.getBoundingClientRect(), event)
+  const x = (u - 0.5) * 420,
+    z = (v - 0.5) * 350
   if (x < bounds.west || x > bounds.east || z < bounds.north || z > bounds.south) return null
   return { x, z }
 }

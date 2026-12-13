@@ -1,3 +1,4 @@
+import { coarse, sideways } from './mobile.js'
 import { seaFragment, tideVertex } from './tide.js'
 import { wildRoads } from './paths.js'
 import * as T from 'three'
@@ -805,23 +806,26 @@ export async function renderKit(el, progress) {
   function resize(q = quality) {
     quality = q
     // Optional 2x supersampling at 1080p. Respect device limits on wide monitors.
-    const pixels = q === 2 ? 3840 * 2160 : 2200000 * q * q
+    const [width, height] = sideways() ? [innerHeight, innerWidth] : [innerWidth, innerHeight]
+    // Dense phone displays can exceed 3M pixels even at the default setting.
+    const budget = coarse() && q <= 1 ? 1250000 : 2200000
+    const pixels = q === 2 ? 3840 * 2160 : budget * q * q
     const limit = ren.capabilities.maxTextureSize
     const ratio = min(
       q === 2 ? 2 : devicePixelRatio * q,
-      Math.sqrt(pixels / (innerWidth * innerHeight)),
-      limit / innerWidth,
-      limit / innerHeight,
+      Math.sqrt(pixels / (width * height)),
+      limit / width,
+      limit / height,
     )
-    const w = Math.ceil(innerWidth * ratio),
-      h = Math.ceil(innerHeight * ratio)
+    const w = Math.ceil(width * ratio),
+      h = Math.ceil(height * ratio)
     ren.setSize(w, h, false)
     frame.setSize(w, h)
     mirror.setSize(w >> 1, h >> 1)
     glowA.setSize(w >> 2, h >> 2)
     glowB.setSize(w >> 2, h >> 2)
     final.uniforms.px.value.set(1 / w, 1 / h)
-    cam.aspect = innerWidth / innerHeight
+    cam.aspect = width / height
     cam.fov = cam.aspect < 1.1 ? 66 : 56
     cam.updateProjectionMatrix()
     reflectCam.projectionMatrix.copy(cam.projectionMatrix)

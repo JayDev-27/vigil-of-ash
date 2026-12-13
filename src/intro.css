@@ -355,3 +355,189 @@
     transition: none !important;
   }
 }
+
+.halo svg {
+  position: absolute;
+  width: 138%;
+  height: 138%;
+  inset: -19%;
+  fill: none;
+  stroke: #ffe8a6;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 4px #ffad42);
+}
+.halo circle {
+  stroke-dashoffset: calc(100 - var(--progress, 0));
+  transition: stroke-dashoffset 0.44s ease-out;
+}
+.halo img {
+  animation: pulseLight 3.2s ease-in-out infinite alternate;
+}
+@keyframes pulseLight {
+  from {
+    filter: drop-shadow(0 0 2px #e5892233);
+  }
+  to {
+    filter: drop-shadow(0 0 16px #ffc75e9c);
+  }
+}
+.title-art h1 {
+  background-size: 100% 150%;
+  animation: titleLight 5s ease-in-out infinite alternate;
+}
+@keyframes titleLight {
+  to {
+    background-position: 0 95%;
+  }
+}
+#gauge b {
+  overflow: visible;
+}
+#gauge b::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  background: linear-gradient(100deg, transparent 18%, #fffbd978 50%, transparent 82%) no-repeat;
+  background-size: 26% 100%;
+  animation: glint 2s ease-in-out infinite;
+}
+@keyframes glint {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+.intro-actions {
+  display: flex;
+  gap: 2em;
+}
+#wide {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+.turn-phone {
+  display: none;
+}
+@media (pointer: coarse) {
+  #loading footer {
+    bottom: max(1.5%, env(safe-area-inset-bottom));
+  }
+  #wide,
+  #watch {
+    min-height: 44px;
+    letter-spacing: 0.08em;
+  }
+  #loading .status {
+    gap: 8px;
+    letter-spacing: 0.08em;
+  }
+  #loading .field-note {
+    bottom: max(18%, calc(60px + env(safe-area-inset-bottom)));
+  }
+  #loading .title-art {
+    animation: revealPhone 0.85s ease-out both;
+  }
+  @keyframes revealPhone {
+    from {
+      opacity: 0;
+      scale: 0.95;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #loading footer {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #loading .status {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .intro-actions {
+    justify-content: space-between;
+    width: 100%;
+  }
+  #loading .field-note {
+    bottom: calc(max(18%, 120px) + env(safe-area-inset-bottom));
+  }
+  .turn-phone {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    bottom: calc(max(18%, 120px) + 91px + env(safe-area-inset-bottom));
+    width: 100%;
+    font:
+      600 12px Cinzel,
+      serif;
+    letter-spacing: 0.085em;
+    padding: 6px;
+    background: linear-gradient(90deg, transparent, #04080bba 20% 80%, transparent);
+  }
+  .turn-phone svg {
+    width: 28px;
+    height: 28px;
+    stroke: #ffe0a4;
+    stroke-width: 1.65;
+    fill: none;
+    animation: turn 3s ease-in-out infinite;
+  }
+  @keyframes turn {
+    0%,
+    15% {
+      transform: rotate(0deg);
+    }
+    55%,
+    85% {
+      transform: rotate(-90deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  #loading .title-art {
+    top: 20%;
+  }
+  #loading #reel {
+    object-position: 71% center;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #loading {
+    --inset: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #loading .title-art {
+    top: 33%;
+  }
+  #loading #reel {
+    object-position: 65% 51%;
+  }
+  #loading .field-note {
+    width: min(48vw, 480px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 345px) {
+  #loading .halo {
+    width: 11dvh;
+  }
+  #loading .field-note {
+    width: 64vw;
+  }
+  #loading .title-art {
+    top: 29%;
+  }
+  #loading #tip {
+    font-size: 12px;
+  }
+}

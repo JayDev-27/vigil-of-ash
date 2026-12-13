@@ -1,3 +1,4 @@
+import { localPoint } from './mobile.js'
 import { harbors, islands, sights, ships } from './voyage.js'
 const X = (x) => 720 + x * 3.42,
   Z = (z) => 164 + (z - 145) * 3.05
@@ -5,9 +6,9 @@ const gold = '#dec28a',
   light = '#fff1c5',
   blue = '#92dada'
 export function pickPort(canvas, e, g) {
-  const r = canvas.getBoundingClientRect()
-  const x = ((e.clientX - r.left) * 1440) / r.width,
-    z = ((e.clientY - r.top) * 1200) / r.height
+  const [u, v] = localPoint(canvas.getBoundingClientRect(), e)
+  const x = u * 1440,
+    z = v * 1200
   return harbors(g.sea.ship).findIndex(
     (h, i) =>
       Math.hypot(X(h.x) - x, Z(h.z) - z) < 62 || (i && Math.hypot(X(h.x) - x, Z(h.z + 56) - z) < 143),

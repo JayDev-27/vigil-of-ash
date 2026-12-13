@@ -1,3 +1,4 @@
+import { axes, coarse, fullscreen, touchPad } from './mobile.js'
 import { seaChart, pickPort } from './seaChart.js'
 import { ships, islands, islandHeight, harbors, courses, localPoint, pierAt } from './voyage.js'
 import { fits } from './architecture.js'
@@ -119,13 +120,18 @@ function notice(title, subtitle = '', duration = 2.95, fallen = false) {
   n.style.opacity = 1
   queueNotice = time + duration
 }
+function objective() {
+  if (coarse() && !game.room && game.sea?.mode === 'helm')
+    return 'Steer with the stick · Tap Course to auto-sail'
+  return game.objective
+}
 function begin() {
   if (started) return
   started = true
   notice(
     game.area,
     matchMedia('(pointer:coarse)').matches
-      ? 'Tap the compass for the map'
+      ? 'Swipe to look · Tap the compass for the map'
       : 'The Hollow See   ·   N  World map',
   )
   goalUntil = time + 7.4
@@ -160,10 +166,16 @@ function onEvent(key, a, n) {
     sideView = 0
     camHeight = a.y + 2.46
     audio.play(game.sea && !game.room ? 'moor' : 'rest')
+    if (coarse() && game.sea && !game.room) {
+      queueNotice = 0
+      $('notice').style.opacity = 0
+      goalUntil = 0
+      return
+    }
     notice(
       game.area,
       game.room || game.sea
-        ? game.objective
+        ? objective()
         : game.walking
           ? 'Tower doors line the parapet'
           : 'The Hollow See',
@@ -187,7 +199,7 @@ function onEvent(key, a, n) {
     case 'discover':
     case 'travel':
       audio.play('rest')
-      notice(a.name, key === 'discover' ? 'Flame discovered  ·  Travel unlocked' : game.objective, 2.4)
+      notice(a.name, key === 'discover' ? 'Flame discovered  ·  Travel unlocked' : objective(), 2.4)
       break
     case 'arrival':
       audio.play('rest')
@@ -266,7 +278,7 @@ function onEvent(key, a, n) {
       break
     case 'seal':
       burst(0x71caff, 49)
-      notice('Seal extinguished', game.objective, 2)
+      notice('Seal extinguished', objective(), 2)
       break
     case 'spawn':
       burst(0xffb351, 75)
@@ -280,7 +292,7 @@ function onEvent(key, a, n) {
       if (a.kind >= 6)
         notice('Guardian fallen', names[a.kind] + '  ·  ' + guardians[a.kind - 6].ash + ' ash', 3)
       else if (a.kind === 5) notice('Meridian restored', 'Soryn defeated  ·  300 ash', 4.1)
-      else notice('Sovereign fallen', game.objective, 4.1)
+      else notice('Sovereign fallen', objective(), 4.1)
       break
     case 'rage':
       burst(guardians[a.kind - 6]?.sigil ?? (a.kind === 5 ? 0x68cdff : 0xf52610), 31)
@@ -622,7 +634,11 @@ function marineHud() {
       '°   ·   ' +
       Math.round(Math.abs(b.v) * 1.944) +
       ' kn'
-    text += '   ·   ' + (touch ? 'Lock' : 'Q') + (touch ? ' course · Tap compass' : ' course · N chart')
+    text += touch
+      ? sea.auto == null
+        ? ' · Course to sail'
+        : ' · Steer to take over'
+      : ' · Q course · N chart'
   } else if (sea.mode === 'deck') {
     const { u, v } = localPoint(b, game.p)
     text =
@@ -647,12 +663,12 @@ function bars() {
   bar('hp', p.health / p.max)
   bar('sp', p.stamina / 110)
   bar('fp', p.focus / 80)
-  $('ash').textContent = s.ash.toLocaleString()
-  $('flasks').textContent = p.flasks
+  if ($('ash').textContent !== s.ash.toLocaleString()) $('ash').textContent = s.ash.toLocaleString()
+  if ($('flasks').textContent !== String(p.flasks)) $('flasks').textContent = p.flasks
   $('flask').style.opacity = p.flasks ? 1 : 0.47
   $('boss').hidden = !boss || !boss.health || dead
   if (boss) {
-    $('bossName').textContent = names[boss.kind]
+    if ($('bossName').textContent !== names[boss.kind]) $('bossName').textContent = names[boss.kind]
     bar('bhp', boss.health / boss.max)
   }
   if (lock && lock.health > 0) project($('reticle'), lock.x, lock.y + (lock.kind > 2 ? 2.14 : 1.32), lock.z)
@@ -674,24 +690,26 @@ function bars() {
       node.style.left = 50 - clamp(k, -0.8, 0.8) * 50 + '%'
     }
   })
-  let prompt = game.prompt
+  const prompt = game.prompt
+  if (coarse()) padControls.sync(prompt)
   $('prompt').hidden = !prompt
   if (prompt) {
     const key = prompt[1] === 'critical' ? 'J' : 'E'
-    const label = matchMedia('(pointer:coarse)').matches ? (key === 'J' ? 'Strike' : 'Use') : key
-    $('prompt').innerHTML = (prompt[1] === 'wait' ? '' : '<kbd>' + label + '</kbd> ') + prompt[0]
+    const label = coarse() ? 'Tap' : key
+    const html = (prompt[1] === 'wait' ? '' : '<kbd>' + label + '</kbd> ') + prompt[0]
+    if ($('prompt').innerHTML !== html) $('prompt').innerHTML = html
   }
-  $('crouch').setAttribute('aria-pressed', String(p.crouch))
-  $('objective').textContent = game.objective
+  if ($('crouch').getAttribute('aria-pressed') !== String(p.crouch))
+    $('crouch').setAttribute('aria-pressed', String(p.crouch))
+  const task = objective()
+  if ($('objective').textContent !== task) $('objective').textContent = task
   $('objective').style.opacity = goalUntil > time && !prompt && !boss && time > queueNotice + 0.44 ? 1 : 0
   if (time > queueNotice) $('notice').style.opacity = 0
 }
 function clearKeys() {
   keyset.clear()
   drag = null
-  touch.sprint = false
-  touch.x = touch.y = 0
-  $('stick').firstElementChild.style.transform = 'none'
+  padControls.reset()
 }
 const controlMap = {
   Space: 'roll',
@@ -823,6 +841,7 @@ function press(action) {
 let localMap = false
 function openMap() {
   if (dead || photo) return
+  if (coarse()) $('leaveMap').textContent = 'Return'
   if (paused === 'map') {
     panel('')
     return
@@ -847,7 +866,7 @@ function refreshMap() {
     if (game.s.ports[j]) select.add(new Option(islands[j - 1].name + ' · Pier', 'pier' + j))
   $('clearPin').hidden = !!game.sea || localMap || !game.s.pin
   $('mapHint').textContent = localMap
-    ? game.objective
+    ? objective()
     : game.sea
       ? game.sea.mode === 'helm'
         ? 'Select a harbor to sail there · Steer to take over'
@@ -929,6 +948,7 @@ function panel(mode) {
   paused = mode
   clearKeys()
   $('panel').hidden = !mode
+  if (mode && coarse()) document.querySelector('.scroll').scrollTop = 0
   if (!mode) {
     last = performance.now()
     return
@@ -942,12 +962,14 @@ function panel(mode) {
     '<dl><dt>Interiors explored</dt><dd>' +
     Object.keys(s.explored).length +
     ' / ' +
-    rooms.length +
+    byId.size +
     '</dd><dt>Hidden passages</dt><dd>' +
     Object.keys(s.passages).length +
     '</dd><dt>Guardians defeated</dt><dd>' +
     Object.keys(s.vanquished).length +
-    ' / 5</dd><dt>Outer shrines</dt><dd>' +
+    ' / ' +
+    guardians.length +
+    '</dd><dt>Outer shrines</dt><dd>' +
     s.notes.filter(Boolean).length +
     ' / 4' +
     (s.notes.every(Boolean) ? ' · Dusk Ward' : '') +
@@ -969,24 +991,39 @@ function panel(mode) {
     relics.length +
     '</dd></dl>' +
     collected.map((r) => '<small>' + r.name + ' · ' + r.text + '</small><br>').join('')
-  const controls = [
-    ['Move · sprint · walk', 'WASD · Shift · Alt'],
-    ['Look', 'Drag · arrows'],
-    ['Lock on · switch', 'Q · Tab'],
-    ['Attack · hold heavy', 'LMB / J · RMB / K'],
-    ['Guard · timed parry', 'Ctrl / G'],
-    ['Dodge · backstep', 'Space'],
-    ['Jump · plunge', 'F · then J'],
-    ['Sunburst', 'X'],
-    ['Use flask', 'R'],
-    ['Interact · rest', 'E'],
-    ['Map · objective · HUD', 'N · T · H'],
-    ['Free mouse look', 'M'],
-    ['Crouch · critical', 'C · J'],
-    ['Inspect · photo · tour', 'I · V · B'],
-    ['Change light', 'L'],
-    ['Menu', 'Esc'],
-  ]
+  const controls = coarse()
+    ? [
+        ['Move · sprint', 'Drag left stick · push past rim'],
+        ['Look around', 'Swipe the scene'],
+        ['Target · release', 'Tap Lock'],
+        ['Strike · charge', 'Tap Strike · hold Heavy'],
+        ['Guard · parry', 'Hold Guard · time the press'],
+        ['Jump attack', 'Jump then Strike'],
+        ['Dodge · backstep', 'Roll moving · still'],
+        ['Sunburst · crouch', 'Art · Sneak'],
+        ['Interact', 'Tap the prompt or Use'],
+        ['Heal · map', 'Flask · compass'],
+        ['Steer · speed', 'Stick sideways · forward'],
+        ['Auto-sail', 'Course or tap chart'],
+      ]
+    : [
+        ['Move · sprint · walk', 'WASD · Shift · Alt'],
+        ['Look', 'Drag · arrows'],
+        ['Lock on · switch', 'Q · Tab'],
+        ['Attack · hold heavy', 'LMB / J · RMB / K'],
+        ['Guard · timed parry', 'Ctrl / G'],
+        ['Dodge · backstep', 'Space'],
+        ['Jump · plunge', 'F · then J'],
+        ['Sunburst', 'X'],
+        ['Use flask', 'R'],
+        ['Interact · rest', 'E'],
+        ['Map · objective · HUD', 'N · T · H'],
+        ['Free mouse look', 'M'],
+        ['Crouch · critical', 'C · J'],
+        ['Inspect · photo · tour', 'I · V · B'],
+        ['Change light', 'L'],
+        ['Menu', 'Esc'],
+      ]
   $('content').innerHTML =
     mode === 'end'
       ? '<section><h2>The new sovereign</h2><p>The last bell is silent. Beyond the broken nave, the drowned city waits for dawn.</p><p class="em">The crown is yours.</p></section><section><h2>Legacy</h2>' +
@@ -997,8 +1034,10 @@ function panel(mode) {
           stats +
           '</section>'
         : '<section><h2>The two seals</h2><p class="em">' +
-          game.objective +
-          '</p><p>Take the south piers to sea. At the wheel use W and S for speed, A and D to steer, Q to set a course and E to anchor or dock. Search the captain’s cabin for a journal and a hidden hold.</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>' +
+          objective() +
+          (coarse()
+            ? '</p><p>Drag on the left to move. Push beyond the rim to sprint. Swipe the scene to look around. Tap the compass for a map.</p><p>Take the lantern bridge or the ford to the west. Break both seals and face the Warden. Check journals for secret doors.</p><p>At Salt Strand, tap Board on either pier. Walk to the wheel. Use the stick to steer or select a harbor on the chart. Tap Anchor to explore the deck.</p>'
+            : '</p><p>Take the south piers to sea. At the wheel use W and S for speed, A and D to steer, Q to set a course and E to anchor or dock. Search the captain’s cabin for a journal and a hidden hold.</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>') +
           stats +
           '</section><section><h2>Controls</h2><dl>' +
           controls.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') +
@@ -1076,11 +1115,11 @@ function panel(mode) {
       choice('Travel to moor', () => {
         travel(2)
       })
-    choice('Fullscreen', async () => {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen().catch(() => {})
-      panel('')
-    })
+    if (document.fullscreenEnabled)
+      choice(document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen', async () => {
+        await fullscreen()
+        panel('')
+      })
     choice('Return to flame', () => {
       game.reset()
       panel('')
@@ -1161,6 +1200,7 @@ canvas.onpointerdown = (e) => {
     else press(['attack', 'lock'][e.button])
     return
   }
+  if (drag && drag.id !== e.pointerId) return
   drag = {
     id: e.pointerId,
     x: e.clientX,
@@ -1189,7 +1229,11 @@ document.addEventListener('pointermove', (e) => {
   drag.d += abs(x) + abs(y)
   drag.x = e.clientX
   drag.y = e.clientY
-  if (drag.d > 4) look(x * 0.005, y * 0.005)
+  if (drag.d > 4) {
+    const [dx, dy] = axes(x, y)
+    const rate = drag.touch ? clamp(5.5 / $('playfield').clientWidth, 0.005, 0.009) : 0.005
+    look(dx * rate, dy * rate * (drag.touch ? 0.75 : 1))
+  }
 })
 document.addEventListener('pointerup', (e) => {
   if (e.button === 2) keyset.delete('Mouse2')
@@ -1200,56 +1244,40 @@ canvas.onpointerup = (e) => {
   else if (drag.d < 6 && !drag.touch) press(['attack', 'lock', 'heavy'][drag.btn])
   drag = null
 }
-canvas.onpointercancel = () => {
-  drag = null
+canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+  if (drag?.id === e.pointerId) drag = null
 }
 canvas.onwheel = (e) => {
   if (photo?.mode === 'knight') photo.radius = clamp(photo.radius + 0.0025 * e.deltaY, 0.54, 4.21)
   else if (photo) cam.translateZ(e.deltaY * 0.005)
   else zoom = clamp(zoom + e.deltaY * 0.005, 3.25, 7.8)
 }
-for (const btn of document.querySelectorAll('[data-key]')) {
-  btn.onpointerdown = (e) => {
+const padControls = touchPad(
+  $,
+  touch,
+  press,
+  () => {
     audio.start()
-    btn.setPointerCapture(e.pointerId)
-    if (btn.dataset.key === 'heavy') keyset.add('KeyK')
-    if (btn.dataset.key === 'guard') keyset.add('KeyG')
-    else press(btn.dataset.key)
+    begin()
+  },
+  game,
+  () => !paused && !photo && !dead,
+)
+$('prompt').onclick = () => {
+  if (coarse() && game.prompt && game.prompt[1] !== 'wait') {
+    audio.start()
+    press(game.prompt[1] === 'critical' ? 'attack' : 'use')
   }
-  btn.onpointerup = btn.onpointercancel = () => {
-    if (btn.dataset.key === 'heavy') keyset.delete('KeyK')
-    if (btn.dataset.key === 'guard') keyset.delete('KeyG')
-  }
 }
-const stick = $('stick')
-stick.onpointerdown = (e) => {
-  stick.setPointerCapture(e.pointerId)
-  begin()
-  audio.start()
-  stick.onpointermove(e)
-}
-stick.onpointermove = (e) => {
-  if (!stick.hasPointerCapture(e.pointerId)) return
-  const b = stick.getBoundingClientRect(),
-    x = (e.clientX - b.left - 47) / 36,
-    y = (e.clientY - b.top - 47) / 36,
-    d = max(1, Math.hypot(x, y))
-  touch.sprint = d > 1.39 && !game.p.crouch
-  touch.x = x / d
-  touch.y = -y / d
-  stick.firstElementChild.style.transform = 'translate(' + touch.x * 32 + 'px,' + -touch.y * 32 + 'px)'
-}
-stick.onpointerup = stick.onpointercancel = () => {
-  touch.sprint = false
-  touch.x = touch.y = 0
-  stick.firstElementChild.style.transform = 'none'
-}
+window.addEventListener('resize', () => {
+  if (coarse()) clearKeys()
+})
 function inputs(dt) {
   const key = (c) => +keyset.has(c)
-  let charging = key('KeyK') || key('Mouse2')
+  let charging = padControls.held('heavy') || key('KeyK') || key('Mouse2')
   let x = key('KeyD') - key('KeyA') + touch.x,
     y = key('KeyW') - key('KeyS') + touch.y,
-    guard = key('KeyG') || key('ControlLeft') || key('ControlRight'),
+    guard = padControls.held('guard') || key('KeyG') || key('ControlLeft') || key('ControlRight'),
     sprint = touch.sprint || key('ShiftLeft') || key('ShiftRight')
   look((key('ArrowRight') - key('ArrowLeft')) * dt * 2.22, (key('ArrowDown') - key('ArrowUp')) * dt * 1.42)
   const pad = navigator.getGamepads?.()[0]

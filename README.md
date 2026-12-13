@@ -11,6 +11,7 @@
     <a href="https://vigil-of-ash.brawlverse-rooms.workers.dev/"><b>Play now</b></a> ·
     <a href="https://github.com/JayDev-27/vigil-of-ash/releases/latest/download/Vigil-of-Ash.zip">Download offline</a> ·
     <a href="assets/map.jpg">World map</a> ·
+    <a href="#mobile-gameplay">Mobile gameplay</a> ·
     <a href="#controls">Controls</a> ·
     <a href="#development">Build locally</a>
   </p>
@@ -61,11 +62,32 @@
 
 [Open the game](https://vigil-of-ash.brawlverse-rooms.workers.dev/) in a hardware-accelerated browser with WebGL 2 and floating-point render targets. To play without a connection, [download the ZIP](https://github.com/JayDev-27/vigil-of-ash/releases/latest/download/Vigil-of-Ash.zip), extract it and open **Vigil of Ash.html** in Chrome or Edge.
 
-The [opening sequence](assets/intro.jpg) uses footage captured inside the game. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input. **Esc → Sound** toggles music and effects together.
+The [opening sequence](assets/intro.jpg) shows five scenes captured in-game at 1080p and 30 fps. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input. **Esc → Sound** toggles music and effects together.
 
 **Bells of the High Walk** is an original instrumental generated with [Google Flow Music](https://www.flowmusic.app/). The game fades between the approach, duel and aftermath sections. Footsteps, wind, bells and spell effects play over the score.
 
 Start with **WASD** to move, drag to look, and follow the lanterns north. Press **E** at the gate. Use **Q** to lock on, **J** to strike, **Space** to dodge and **R** to heal. Press **N** to open the map or **T** to recall your objective.
+
+### Mobile gameplay
+
+Turn your phone sideways to play. If portrait lock is on, the game rotates the view and touch controls together. Tap **Fullscreen** on the opening screen if your browser supports it.
+
+<table>
+<tr>
+<td width="50%"><a href="assets/intro.jpg"><img width="100%" src="assets/intro.jpg" alt="Vigil of Ash opening over a moonlit castle, with a gold loading ring and Fullscreen button"></a><p align="center"><sub>Cinder Moor · Opening sequence</sub></p></td>
+<td width="50%"><a href="assets/mobile-gate.jpg"><img width="100%" src="assets/mobile-gate.jpg" alt="Knight facing the castle with a movement stick on the left and combat buttons on the right"></a><p align="center"><sub>Lantern bridge · Movement and combat</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/mobile-tower.jpg"><img width="100%" src="assets/mobile-tower.jpg" alt="Inside West Gate Tower with a touch prompt to leave the room beside the knight"></a><p align="center"><sub>West Gate Tower · Touch interactions</sub></p></td>
+<td width="50%"><a href="assets/mobile-sailing.jpg"><img width="100%" src="assets/mobile-sailing.jpg" alt="Sunward heading toward Cairn of Embers with the Course and Anchor buttons in reach"></a><p align="center"><sub>Outer Sea · Steering Sunward</sub></p></td>
+</tr>
+</table>
+
+*Captured in Chrome’s mobile emulator. Tap any screenshot to see it at full resolution.*
+
+- **Move and look.** Drag on the lower left to move. Push past the stick’s rim to sprint. Swipe the open view with your other thumb to turn the camera.
+- **Fight.** Tap **Lock** to follow a target. Tap **Strike** for a combo, hold **Heavy** to charge or tap **Guard** just before impact to parry. Tap the flask to heal.
+- **Explore and sail.** Tap a prompt or **Use** to enter a tower, board a ship or take the helm. Tap the compass to open the map. At sea, steer with the stick or tap **Course** to sail automatically. **Anchor** returns you to the deck.
 
 ### Beyond the gate
 
@@ -174,9 +196,9 @@ The browser saves discoveries, opened passages, coffers, journals, checkpoints, 
 
 Crouch to approach a patrol from behind. When the backstab prompt appears, strike once. To open a riposte during combat, raise your guard just before the hit and strike while your opponent is staggered. Sprinting drains less stamina away from combat.
 
-In the inspection view, drag to rotate around the helmet and scroll to zoom. Tap the canvas or press Escape to return from inspection or the 95-second tour. On touchscreens, drag the movement stick past its rim to sprint.
+In the inspection view, drag to rotate around the helmet and scroll to zoom. Tap the canvas or press Escape to return from inspection or the 95-second tour.
 
-Sunburst uses blue focus. Land melee hits to restore it. Green stamina refills faster when you lower your shield. In photo mode, drag to look, fly with WASD, use E and Q for height, hold Shift to accelerate or Alt for fine movement, and press V or Escape to return. Touch controls appear on coarse-pointer devices. Landscape gives the best view.
+Sunburst uses blue focus. Land melee hits to restore it. Green stamina refills faster when you lower your shield. In photo mode, drag to look, fly with WASD, use E and Q for height, hold Shift to accelerate or Alt for fine movement, and press V or Escape to return.
 
 ### Graphics
 
