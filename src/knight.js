@@ -1,3 +1,4 @@
+import { mantle } from './cape.js'
 import { guardians } from './rooms.js'
 import * as T from 'three'
 import { Batch, grid, lathe, rnd, group, pi, tau, clamp, abs, sin, cos, mix, max } from './mesh.js'
@@ -996,9 +997,11 @@ export function knight(parent, M, kind = 0) {
     'color',
     new T.Float32BufferAttribute(Array(capeGeo.attributes.position.count * 3).fill(1), 3),
   )
-  body.add(cape)
+  if (kind === 0) root.add(cape)
+  else body.add(cape)
   cape.frustumCulled = false
   const fringe = Array.from({ length: 37 }, () => rnd(0, 0.087))
+  const simulate = kind === 0 ? mantle(root, hips, body, joints, capeGeo, fringe) : null
   let low = 0,
     gait = 0,
     moving = 0
@@ -1125,7 +1128,8 @@ export function knight(parent, M, kind = 0) {
       wing.rotation.y = -d * (0.38 + 0.119 * sin(t * 2.1) + 0.31 * ext - 0.21 * pull)
       wing.rotation.z = d * (0.067 * sin(t * 2.1) + 0.47 * pull - 0.28 * ext - 0.64 * dead)
     }
-    // Cloth moves in the local frame, with the hem trailing behind the stride.
+    if (simulate) return simulate(t, dt, state, Math.min(1, roll * 1.8 + dead))
+    // Distant enemies use a lower-cost procedural drape.
     const positions = capeGeo.attributes.position
     for (let j = 0; j <= 32; j++) {
       let v = j / 32,

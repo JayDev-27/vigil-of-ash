@@ -62,7 +62,7 @@
 
 [Open the game](https://vigil-of-ash.brawlverse-rooms.workers.dev/) in a hardware-accelerated browser with WebGL 2 and floating-point render targets. To play without a connection, [download the ZIP](https://github.com/JayDev-27/vigil-of-ash/releases/latest/download/Vigil-of-Ash.zip), extract it and open **Vigil of Ash.html** in Chrome or Edge.
 
-The [opening sequence](assets/intro.jpg) shows five scenes captured in-game at 1080p and 30 fps. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input. **Esc → Sound** toggles music and effects together.
+The [opening sequence](assets/intro.jpg) shows five scenes captured in-game at 1080p and 30 fps. You enter the world automatically once the first frame is ready. Choose **Watch intro** during loading or under **Gallery** in the pause menu to see all five scenes. Press **Space** to enter once ready. The opening respects reduced motion. Sound begins with your first gameplay input. **Esc → Audio → Sound** toggles music and effects together.
 
 **Bells of the High Walk** is an original instrumental generated with [Google Flow Music](https://www.flowmusic.app/). The game fades between the approach, duel and aftermath sections. Footsteps, wind, bells and spell effects play over the score.
 
@@ -118,7 +118,7 @@ The eight offshore guardians, two story bosses and Soryn in the snowfield bring 
 
 ### Sailing the Outer Sea
 
-1. Choose **Esc → Travel to Salt Strand** or walk south past Dawnbough Abbey. Follow the west jetty to **Sunward** under red sails, or the east jetty to **Pale Meridian** under ivory sails. Press **E** to board.
+1. Choose **Esc → Journey → Travel to Salt Strand** or walk south past Dawnbough Abbey. Follow the west jetty to **Sunward** under red sails, or the east jetty to **Pale Meridian** under ivory sails. Press **E** to board.
 2. Walk aft and press **E** at the wheel. Use **W** for forward speed, **S** to slow or reverse, **A/D** to steer and **Shift** for extra speed. Press **E** at sea to anchor and explore the ship.
 3. Press **N** at the wheel and select a harbour on the [sea chart](assets/sea-chart.jpg) for automatic sailing and docking. **Q** cycles courses. Steer to resume manual control. If sailing by hand, press **E** near the destination pier to dock.
 4. Press **E** amidships to go ashore. Both ships can visit both islands in either order. Return to the north pier to reboard.
@@ -200,9 +200,19 @@ In the inspection view, drag to rotate around the helmet and scroll to zoom. Tap
 
 Sunburst uses blue focus. Land melee hits to restore it. Green stamina refills faster when you lower your shield. In photo mode, drag to look, fly with WASD, use E and Q for height, hold Shift to accelerate or Alt for fine movement, and press V or Escape to return.
 
-### Graphics
+### Game settings
 
-Press **Esc** and choose **Detail**. Desktop starts on Ultra and touch devices on High. Balanced reduces the render resolution. Ultra · 2× renders up to 3840 × 2160 on a 16∶9 display and downsamples to the screen. The browser remembers your choice. Use **L** to compare moonlight and dawn.
+Press **Esc** or tap the menu in the upper right. Choose **Resume** to return to the game. Each settings page saves changes automatically and has its own reset button.
+
+[![Landscape settings on mobile with a gold menu beside the Display, Audio and Camera tabs](assets/mobile-settings.jpg)](assets/mobile-settings.jpg)
+
+- **Display** changes graphics quality, lighting and damage numbers. Fullscreen appears on supported browsers.
+- **Audio** has a sound switch and separate controls for master volume, music and effects.
+- **Camera** adjusts look sensitivity, distance, vertical inversion and camera shake.
+
+Open **Journey** for travel and the field guide, **Character** for progress and relics, **Controls** for input help or **Gallery** for the knight inspection, intro and world tour.
+
+Desktop starts on **Ultra** and touch devices on **High**. Balanced reduces the render resolution. Ultra · 2× renders up to 3840 × 2160 on a 16∶9 display and downsamples to the screen. The browser remembers your choice. Use **L** to compare moonlight and dawn.
 
 ## Development
 
@@ -224,6 +234,8 @@ npm run dev
 The live game uses Cloudflare Workers Static Assets. Only the contents of `dist/` are deployed. Saves and audio stay in the browser.
 
 ### How the world works
+
+The knight’s cape uses a 90-point cloth simulation. The shoulders stay pinned while the hem trails through turns, lifts during a sprint and folds against the back during a roll. The embroidered mesh follows the cloth, with extra pleats between simulation points. Enemies use a lighter animation to keep crowds affordable on phones.
 
 - [Terrain](src/land.js), [roads](src/paths.js) and the [map](src/chart.js) share world coordinates. The [frontier](src/frontier.js) adds the four shrines and their moving landmarks.
 - [The renderer](src/render.js) combines a reflected camera, directional shadow maps, screen-space shading, HDR bloom and low fog. Castle roofs, window tracery and masonry are built in [the grounds](src/grounds.js).

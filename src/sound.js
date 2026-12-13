@@ -1,9 +1,11 @@
 import { score } from './score.js'
 import { storage } from './storage.js'
 // Resonant bells, distant strings and filtered noise, synthesized on the first gesture.
-export function sound() {
+export function sound(prefs) {
   let ctx,
     bus,
+    mix,
+    songs,
     noise,
     ambience,
     breakers,
@@ -21,9 +23,15 @@ export function sound() {
     }
     ctx = new AudioContext()
     bus = ctx.createGain()
-    bus.gain.value = 0.34
+    mix = ctx.createGain()
+    songs = ctx.createGain()
+    mix.gain.value = (0.34 * prefs.master) / 100
+    bus.gain.value = prefs.effects / 100
+    songs.gain.value = prefs.music / 100
+    bus.connect(mix)
+    songs.connect(mix)
     let limiter = ctx.createDynamicsCompressor()
-    bus.connect(limiter).connect(ctx.destination)
+    mix.connect(limiter).connect(ctx.destination)
     noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
@@ -43,11 +51,12 @@ export function sound() {
     breakers.gain.value = 0
     wind.connect(current).connect(breakers).connect(bus)
     try {
-      soundtrack = score(ctx, bus)
+      soundtrack = score(ctx, songs)
     } catch {
       /* Keep the synth available in restricted browsers. */
     }
   }
+  let fallbackScore = false
   function tone(f, d, v, type = 'sine', end = f, delay = 0, attack = 0.009) {
     const now = ctx.currentTime + delay,
       g = ctx.createGain(),
@@ -58,7 +67,7 @@ export function sound() {
     g.gain.setValueAtTime(0.0001, now)
     g.gain.exponentialRampToValueAtTime(v, now + attack)
     g.gain.exponentialRampToValueAtTime(0.0001, now + d)
-    s.connect(g).connect(bus)
+    s.connect(g).connect(fallbackScore ? songs : bus)
     s.start(now)
     s.stop(now + d + 0.02)
   }
@@ -134,9 +143,12 @@ export function sound() {
   }
   function music(battle, paused) {
     if (!ctx || !enabled) return
-    bus.gain.setTargetAtTime(paused ? 0.09 : 0.34, ctx.currentTime, 0.12)
+    mix.gain.setTargetAtTime(((paused ? 0.09 : 0.34) * prefs.master) / 100, ctx.currentTime, 0.12)
+    songs.gain.setTargetAtTime(prefs.music / 100, ctx.currentTime, 0.04)
+    bus.gain.setTargetAtTime(prefs.effects / 100, ctx.currentTime, 0.04)
     if (soundtrack?.update(battle)) return
     if (ctx.currentTime < next || paused) return
+    fallbackScore = true
     let i = step++ % 16,
       r = [73.42, 58.27, 65.41, 55][Math.floor(i / 4)]
     if (i % 4 === 0) {
@@ -150,6 +162,7 @@ export function sound() {
     }
     let f = r * [4, 4.5, 6, 5.333][i % 4]
     if (i % 2 || battle) tone(f, battle ? 1.3 : 4.5, 0.085, 'sine', f * 0.996, 0, 0.37)
+    fallbackScore = false
     next = ctx.currentTime + (battle ? 0.553 : 1.61)
   }
   return {

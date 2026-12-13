@@ -1,6 +1,6 @@
 {
   "name": "vigil-of-ash",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "An original browser action RPG set in a moonlit valley and a flooded cathedral.",
   "scripts": {
     "test": "node --test",

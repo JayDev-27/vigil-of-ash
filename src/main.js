@@ -1,4 +1,6 @@
-import { axes, coarse, fullscreen, touchPad } from './mobile.js'
+import { pauseMenu } from './menu.js'
+import { preferences } from './preferences.js'
+import { axes, coarse, touchPad } from './mobile.js'
 import { seaChart, pickPort } from './seaChart.js'
 import { ships, islands, islandHeight, harbors, courses, localPoint, pierAt } from './voyage.js'
 import { fits } from './architecture.js'
@@ -29,7 +31,8 @@ const detailLevels = new Map([
   [2, 'Ultra · 2×'],
 ])
 const savedDetail = Number(storage.getItem('vigil-detail'))
-const audio = sound(),
+const prefs = preferences(storage)
+const audio = sound(prefs),
   keyset = new Set(),
   touch = { x: 0, y: 0 },
   pads = {}
@@ -37,7 +40,6 @@ let paused = '',
   time = 0,
   yaw = 0,
   pitch = 0.104,
-  zoom = 5.51,
   nextDoor = 0,
   kick = 0,
   wound = 0,
@@ -81,7 +83,7 @@ function changeLight() {
   storage.setItem('vigil-light', app.U.night.value ? 'moon' : 'dawn')
   if (paused && paused !== 'map') {
     app.draw(time)
-    panel(paused)
+    menu.refresh()
   }
 }
 await intro.stage(0.57, 'Raising the keep')
@@ -421,7 +423,7 @@ function pose(actor, render, dt) {
   ) {
     project(label, actor.x, actor.y + 2.25 * scale, actor.z)
     label.firstElementChild.style.width = (100 * actor.health) / actor.max + '%'
-    label.lastElementChild.textContent = actor.damageTime > time ? actor.damage : ''
+    label.lastElementChild.textContent = prefs.numbers && actor.damageTime > time ? actor.damage : ''
   }
 }
 const nearCamera = []
@@ -457,6 +459,7 @@ function setCamera(dt) {
   focus.x += cos(orbit) * shoulder
   focus.z -= sin(orbit) * shoulder
   let dir = V(sin(orbit) * cos(pitch), -sin(pitch), cos(orbit) * cos(pitch))
+  const zoom = prefs.distance
   const dist = sea?.mode === 'deck' ? 3.26 : game.room ? min(zoom, lock ? 4.78 : 4.26) : lock ? 5.15 : zoom
   // Orbit on a sphere around the shoulders, shortened at walls and columns.
   // Begin the sweep at the knight, letting the over-shoulder offset grow
@@ -590,8 +593,8 @@ function setCamera(dt) {
   }
   cam.rotation.order = 'YXZ'
   cam.rotation.set(
-    Math.atan2(dist * sin(pitch) - lift, dist * cos(pitch)) + kick * rnd(-0.14, 0.14),
-    orbit + kick * rnd(-0.085, 0.085),
+    Math.atan2(dist * sin(pitch) - lift, dist * cos(pitch)) + Number(prefs.shake) * kick * rnd(-0.14, 0.14),
+    orbit + Number(prefs.shake) * kick * rnd(-0.085, 0.085),
     0,
   )
   if (lift > 0.25) {
@@ -942,190 +945,75 @@ $('compass').onclick = openMap
 $('compass').onkeydown = (e) => {
   if (e.code === 'Enter') openMap()
 }
+const menu = pauseMenu({
+  $,
+  game,
+  audio,
+  prefs,
+  detailLevels,
+  objective,
+  relics,
+  roomCount: byId.size,
+  guardianCount: guardians.length,
+  quality: () => screenMode,
+  setQuality(q) {
+    screenMode = q
+    app.resize(q)
+    app.draw(time)
+    storage.setItem('vigil-detail', String(q))
+  },
+  night: () => app.U.night.value,
+  changeLight,
+  openMap,
+  togglePhoto,
+  resume: () => panel(''),
+  replay() {
+    panel('')
+    paused = 'intro'
+    intro.replay()
+  },
+  toStrand() {
+    game.s.visited[9] = true
+    travel(9)
+    yaw = game.p.yaw = angle(game.p, { x: -29, z: 148 })
+    pitch = 0.055
+    notice('The Salt Strand', 'Board Sunward at the west pier or Pale Meridian to the east', 3.8)
+  },
+  toMoor: () => travel(2),
+  atMoor: () => game.s.checkpoint === 2 && game.area === flames[2].name,
+  rekindle() {
+    game.reset()
+    panel('')
+    notice('Rekindled')
+  },
+  cycle() {
+    const s = game.s
+    game.s = {
+      ...brandNew(),
+      cycle: s.cycle + 1,
+      might: s.might,
+      vigor: s.vigor,
+      ash: s.ash,
+      taken: s.taken,
+    }
+    game.reset()
+    onEvent('save')
+    panel('')
+    started = false
+  },
+})
 function panel(mode) {
   $('map').hidden = true
-
   paused = mode
   clearKeys()
   $('panel').hidden = !mode
-  if (mode && coarse()) document.querySelector('.scroll').scrollTop = 0
+  $('hud').inert = !!mode
   if (!mode) {
     last = performance.now()
     return
   }
   if (document.pointerLockElement) document.exitPointerLock()
-  const s = game.s
-  $('chapter').textContent =
-    mode === 'rest' ? 'Rest at the flame' : mode === 'end' ? 'The last vigil' : game.area
-  const collected = relics.filter((r, i) => s.taken[i])
-  const stats =
-    '<dl><dt>Interiors explored</dt><dd>' +
-    Object.keys(s.explored).length +
-    ' / ' +
-    byId.size +
-    '</dd><dt>Hidden passages</dt><dd>' +
-    Object.keys(s.passages).length +
-    '</dd><dt>Guardians defeated</dt><dd>' +
-    Object.keys(s.vanquished).length +
-    ' / ' +
-    guardians.length +
-    '</dd><dt>Outer shrines</dt><dd>' +
-    s.notes.filter(Boolean).length +
-    ' / 4' +
-    (s.notes.every(Boolean) ? ' · Dusk Ward' : '') +
-    '</dd><dt>Ash held</dt><dd>' +
-    s.ash +
-    '</dd><dt>Vigor</dt><dd>' +
-    s.vigor +
-    ' · ' +
-    game.p.max +
-    ' HP</dd><dt>Might</dt><dd>' +
-    s.might +
-    ' · +' +
-    s.might * 15 +
-    '%</dd><dt>Cycle</dt><dd>' +
-    s.cycle +
-    '</dd><dt>Relics</dt><dd>' +
-    collected.length +
-    ' / ' +
-    relics.length +
-    '</dd></dl>' +
-    collected.map((r) => '<small>' + r.name + ' · ' + r.text + '</small><br>').join('')
-  const controls = coarse()
-    ? [
-        ['Move · sprint', 'Drag left stick · push past rim'],
-        ['Look around', 'Swipe the scene'],
-        ['Target · release', 'Tap Lock'],
-        ['Strike · charge', 'Tap Strike · hold Heavy'],
-        ['Guard · parry', 'Hold Guard · time the press'],
-        ['Jump attack', 'Jump then Strike'],
-        ['Dodge · backstep', 'Roll moving · still'],
-        ['Sunburst · crouch', 'Art · Sneak'],
-        ['Interact', 'Tap the prompt or Use'],
-        ['Heal · map', 'Flask · compass'],
-        ['Steer · speed', 'Stick sideways · forward'],
-        ['Auto-sail', 'Course or tap chart'],
-      ]
-    : [
-        ['Move · sprint · walk', 'WASD · Shift · Alt'],
-        ['Look', 'Drag · arrows'],
-        ['Lock on · switch', 'Q · Tab'],
-        ['Attack · hold heavy', 'LMB / J · RMB / K'],
-        ['Guard · timed parry', 'Ctrl / G'],
-        ['Dodge · backstep', 'Space'],
-        ['Jump · plunge', 'F · then J'],
-        ['Sunburst', 'X'],
-        ['Use flask', 'R'],
-        ['Interact · rest', 'E'],
-        ['Map · objective · HUD', 'N · T · H'],
-        ['Free mouse look', 'M'],
-        ['Crouch · critical', 'C · J'],
-        ['Inspect · photo · tour', 'I · V · B'],
-        ['Change light', 'L'],
-        ['Menu', 'Esc'],
-      ]
-  $('content').innerHTML =
-    mode === 'end'
-      ? '<section><h2>The new sovereign</h2><p>The last bell is silent. Beyond the broken nave, the drowned city waits for dawn.</p><p class="em">The crown is yours.</p></section><section><h2>Legacy</h2>' +
-        stats +
-        '</section>'
-      : mode === 'rest'
-        ? '<section><h2>Kindle your strength</h2><p>Your health, focus and flasks are restored. Fallen soldiers rise again.</p><p class="em">Vigor grants 20 health. Might increases damage by 15%.</p></section><section><h2>Character</h2>' +
-          stats +
-          '</section>'
-        : '<section><h2>The two seals</h2><p class="em">' +
-          objective() +
-          (coarse()
-            ? '</p><p>Drag on the left to move. Push beyond the rim to sprint. Swipe the scene to look around. Tap the compass for a map.</p><p>Take the lantern bridge or the ford to the west. Break both seals and face the Warden. Check journals for secret doors.</p><p>At Salt Strand, tap Board on either pier. Walk to the wheel. Use the stick to steer or select a harbor on the chart. Tap Anchor to explore the deck.</p>'
-            : '</p><p>Take the south piers to sea. At the wheel use W and S for speed, A and D to steer, Q to set a course and E to anchor or dock. Search the captain’s cabin for a journal and a hidden hold.</p><p>Walk straight through a gold diamond door or press E. Climb both flights for a coffer, or use the journal to find the hidden door. Challenge a guardian at the glowing floor seal. Cross the bridge to the great gate, or follow the shallows west. Press E at the gate. Inside, follow the compass diamonds. Defeat the Keepers by the blue flames and break both seals to summon the Warden.</p><p>Rest at a starting flame or inside the gate to spend ash. Reclaim lost ash where you fell. Seven brass reliquaries hold permanent upgrades. Awaken the four outer shrines for a protective blessing. Discover flames across the valley and select them on the map to travel.</p><p>Crouch behind a patrol to backstab. Strike during a sprint to lunge. Time a guard to parry, then strike to riposte.</p>') +
-          stats +
-          '</section><section><h2>Controls</h2><dl>' +
-          controls.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') +
-          '</dl></section>'
-  $('choices').replaceChildren()
-  function choice(label, fn, disabled = false) {
-    const btn = document.createElement('button')
-    btn.textContent = label
-    btn.onclick = () => {
-      audio.start()
-      fn()
-    }
-    btn.disabled = disabled
-    $('choices').append(btn)
-  }
-  choice(mode === 'end' ? 'Remain in the nave' : 'Resume', () => panel(''))
-  if (mode === 'rest') {
-    for (let [attr, name] of [
-      ['vigor', 'Vigor'],
-      ['might', 'Might'],
-    ])
-      choice(
-        name + '  ·  ' + game.cost(attr) + ' ash',
-        () => {
-          if (game.upgrade(attr)) audio.play('heal')
-          panel(mode)
-        },
-        s.ash < game.cost(attr),
-      )
-  } else if (mode === 'end') {
-    choice('Begin cycle ' + (s.cycle + 1), () => {
-      game.s = {
-        ...brandNew(),
-        cycle: s.cycle + 1,
-        might: s.might,
-        vigor: s.vigor,
-        ash: s.ash,
-        taken: s.taken,
-      }
-      game.reset()
-      onEvent('save')
-      panel('')
-      started = false
-    })
-  } else {
-    choice('Map', openMap)
-    choice('Sound  ·  ' + (audio.enabled ? 'On' : 'Off'), () => {
-      audio.toggle()
-      panel(mode)
-    })
-    choice('Detail  ·  ' + detailLevels.get(screenMode), () => {
-      const modes = [...detailLevels.keys()]
-      screenMode = modes[(modes.indexOf(screenMode) + 1) % modes.length]
-      app.resize(screenMode)
-      storage.setItem('vigil-detail', String(screenMode))
-      panel(mode)
-    })
-    choice('Inspect knight', () => togglePhoto('knight'))
-    choice('Watch intro', () => {
-      panel('')
-      paused = 'intro'
-      intro.replay()
-    })
-    choice('Travel to Salt Strand', () => {
-      game.s.visited[9] = true
-      travel(9)
-      yaw = game.p.yaw = angle(game.p, { x: -29, z: 148 })
-      pitch = 0.055
-      notice('The Salt Strand', 'Board Sunward at the west pier or Pale Meridian to the east', 3.8)
-    })
-    choice('World tour', () => togglePhoto('tour'))
-    choice(app.U.night.value ? 'Light  ·  Moon' : 'Light  ·  Dawn', changeLight)
-    if (!matchMedia('(pointer:coarse)').matches) choice('Photo mode', togglePhoto)
-    if (s.checkpoint !== 2 || game.area !== flames[2].name)
-      choice('Travel to moor', () => {
-        travel(2)
-      })
-    if (document.fullscreenEnabled)
-      choice(document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen', async () => {
-        await fullscreen()
-        panel('')
-      })
-    choice('Return to flame', () => {
-      game.reset()
-      panel('')
-      notice('Rekindled')
-    })
-  }
+  menu.open(mode)
 }
 $('menu').onclick = () => {
   audio.start()
@@ -1213,8 +1101,12 @@ canvas.onpointerdown = (e) => {
 }
 function look(dx, dy) {
   if (photo || !game.lock) {
-    yaw -= dx
-    pitch = clamp(pitch - dy, photo ? -1.55 : -0.948, photo ? 1.55 : 0.642)
+    yaw -= (dx * prefs.speed) / 100
+    pitch = clamp(
+      pitch - ((dy * prefs.speed) / 100) * (prefs.invert ? -1 : 1),
+      photo ? -1.55 : -0.948,
+      photo ? 1.55 : 0.642,
+    )
   }
 }
 document.addEventListener('pointermove', (e) => {
@@ -1250,7 +1142,7 @@ canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
 canvas.onwheel = (e) => {
   if (photo?.mode === 'knight') photo.radius = clamp(photo.radius + 0.0025 * e.deltaY, 0.54, 4.21)
   else if (photo) cam.translateZ(e.deltaY * 0.005)
-  else zoom = clamp(zoom + e.deltaY * 0.005, 3.25, 7.8)
+  else prefs.distance = clamp(prefs.distance + e.deltaY * 0.005, 3.25, 7.8)
 }
 const padControls = touchPad(
   $,
@@ -1271,6 +1163,7 @@ $('prompt').onclick = () => {
 }
 window.addEventListener('resize', () => {
   if (coarse()) clearKeys()
+  if (!$('panel').hidden) app.draw(time)
 })
 function inputs(dt) {
   const key = (c) => +keyset.has(c)

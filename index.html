@@ -118,17 +118,25 @@
           <button id="leaveMap">Return　·　N</button>
         </div>
       </div>
-      <div id="panel" hidden>
-        <div class="scroll">
-          <header>
-            <img src="./sigil.svg" alt="" />
-            <div>
-              <h1>Vigil of Ash</h1>
-              <p id="chapter">Court of the Veil</p>
+      <div id="panel" role="dialog" aria-modal="true" aria-label="Pause menu" hidden>
+        <div class="folio">
+          <aside>
+            <div class="seal">
+              <img src="./title/crest.svg" alt="" />
+              <div><b>Vigil of Ash</b><span id="chapter"></span></div>
             </div>
-          </header>
-          <div id="content"></div>
-          <div id="choices"></div>
+            <nav id="sections" aria-label="Menu sections"></nav>
+            <button id="resume"></button>
+          </aside>
+          <section class="leaf" aria-labelledby="leafTitle">
+            <div class="leaf-heading">
+              <h2 id="leafTitle"></h2>
+              <i></i>
+            </div>
+            <div id="pages" role="group" aria-label="Pages"></div>
+            <div id="entries"></div>
+            <div id="foot"></div>
+          </section>
         </div>
       </div>
     </div>

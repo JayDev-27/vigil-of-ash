@@ -1,3 +1,4 @@
+@import './menu.css';
 @import './intro.css';
 * {
   box-sizing: border-box;
@@ -354,8 +355,7 @@ kbd {
   font-weight: normal;
   letter-spacing: 0.022em;
 }
-#notice small,
-#chapter {
+#notice small {
   display: inline-block;
   border-top: 1px solid;
   border-image: linear-gradient(90deg, transparent, #ecd49b, transparent) 1;
@@ -406,100 +406,6 @@ kbd {
   right: 0;
   bottom: 8px;
 }
-#panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(#0e151bf5, #06080bee);
-  backdrop-filter: blur(6px);
-  z-index: 4;
-}
-.scroll {
-  width: min(740px, 92%);
-  max-height: 95dvh;
-  overflow: auto;
-  padding: 26px 16px;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  margin-bottom: 36px;
-}
-header img {
-  width: 77px;
-}
-h1 {
-  font-size: clamp(32px, 4vw, 61px);
-  font-weight: normal;
-  letter-spacing: 0.035em;
-}
-#chapter {
-  padding: 7px 0 0;
-  font-size: 11px;
-}
-#content {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 42px;
-  font-size: 16px;
-  line-height: 1.48;
-  color: #dddbcd;
-}
-#content h2 {
-  font-size: 13px;
-  font-weight: normal;
-  color: #efd292;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  padding-bottom: 9px;
-  border-bottom: 1px solid #ad926255;
-  margin-bottom: 15px;
-}
-#content p {
-  margin: 0 0 16px;
-}
-#content p.em {
-  color: #f3d990;
-}
-#content dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  font-size: 14px;
-  line-height: 1.86;
-}
-dd {
-  color: var(--gold);
-  text-align: right;
-}
-dt {
-  padding-right: 6px;
-}
-#choices {
-  margin-top: 27px;
-  border-top: 1px solid #ad926266;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  justify-content: center;
-  padding-top: 20px;
-}
-#choices button {
-  padding: 10px 16px;
-  border-block: 1px solid #bda66d61;
-  color: #e4d7b7;
-  transition: background 0.2s;
-}
-#choices button:hover,
-#choices button:first-child {
-  background: linear-gradient(90deg, transparent, #cf964131, transparent);
-  border-color: #c0a266;
-  color: #ffebba;
-}
-#choices button:hover {
-  background-color: #cba2581c;
-}
 #touch {
   display: none;
 }
@@ -537,27 +443,11 @@ dt {
     font-size: 13px;
     padding: 7px 17px;
   }
-  #content {
-    font-size: 14px;
-    gap: 17px;
-  }
-  #content dl {
-    font-size: 13px;
-  }
-  header {
-    margin-bottom: 18px;
-  }
-  header img {
-    width: 57px;
-  }
 }
 @media (max-width: 600px) {
   #compass {
     top: 64px;
     width: 70%;
-  }
-  #content {
-    grid-template-columns: 1fr;
   }
 }
 #photo {
@@ -571,11 +461,6 @@ dt {
   font-size: 15px;
   white-space: nowrap;
   pointer-events: none;
-}
-#panel,
-.scroll {
-  touch-action: pan-y;
-  overscroll-behavior: contain;
 }
 @media (max-width: 700px) {
   #photo {
@@ -644,25 +529,6 @@ dt {
   color: #ffe7ad;
   font-size: 14px;
 }
-@media (min-width: 950px) {
-  .scroll {
-    width: min(840px, 92%);
-  }
-  #content dl {
-    line-height: 1.61;
-  }
-  header {
-    margin-bottom: 24px;
-  }
-  #content p {
-    margin-bottom: 11px;
-  }
-  #choices {
-    margin-top: 17px;
-    padding-top: 15px;
-  }
-}
-
 @media (max-width: 620px) {
   #mapTools {
     gap: 6px;
@@ -1083,51 +949,6 @@ dt {
     max-width: 100%;
     font-size: 14px;
   }
-  #panel {
-    padding: var(--top) var(--right) var(--bottom) var(--left);
-  }
-  .scroll {
-    width: min(940px, 100%);
-    max-height: 100%;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-  }
-  .scroll > * {
-    flex-shrink: 0;
-  }
-  header {
-    margin-bottom: 12px;
-  }
-  header img {
-    width: 46px;
-  }
-  header h1 {
-    font-size: 26px;
-  }
-  #choices {
-    order: 0;
-    margin: 0 0 18px;
-    padding-top: 10px;
-    gap: 6px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-  }
-  #choices button {
-    min-height: 44px;
-    font-size: 14px;
-    padding: 6px;
-  }
-  #content {
-    order: 1;
-    grid-template-columns: 1fr 1fr;
-    font-size: 14px;
-    gap: 22px;
-  }
-  #content dl {
-    line-height: 1.55;
-    font-size: 13px;
-  }
 }
 @media (pointer: coarse) and (orientation: portrait) {
   #playfield {
@@ -1160,9 +981,6 @@ dt {
     left: var(--left);
     top: calc(var(--top) + 38px);
     right: auto;
-  }
-  #choices button {
-    font-size: 13px;
   }
   #mapHint {
     font-size: 12px;
